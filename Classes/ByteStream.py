@@ -445,7 +445,7 @@ class ByteStream(ChecksumEncoder):
         self.offset += length
 
     def writeInt8(self, value):
-        ChecksumEncoder.writeInt(self, value)
+        ChecksumEncoder.writeInt8(self, value)
         self.bitoffset = 0
         tempBuf = list(self.messagePayload)
         tempBuf.append(value & 0xFF)
@@ -453,7 +453,7 @@ class ByteStream(ChecksumEncoder):
         self.offset += 1
         
     def writeInt16(self, value):
-        ChecksumEncoder.writeInt(self, value)
+        ChecksumEncoder.writeInt16(self, value)
         self.bitoffset = 0
         tempBuf = list(self.messagePayload)
         tempBuf.append(value >> 8 & 0xFF)
@@ -462,7 +462,7 @@ class ByteStream(ChecksumEncoder):
         self.offset += 2
 
     def writeInt24(self, value):
-        ChecksumEncoder.writeInt(self, value)
+        ChecksumEncoder.writeInt24(self, value)
         self.bitoffset = 0
         tempBuf = list(self.messagePayload)
         tempBuf.append(value >> 16 & 0xFF)
