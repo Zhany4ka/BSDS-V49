@@ -77,9 +77,8 @@ class ChecksumEncoder:
         self.checksum = (CPPDefs.__ROR4__(self.checksum, 31) + value + 11) & MASK32
 
     def writeBytes(self, value, length):
-        if value: integer = length + 38
-        else: integer = 37
-        self.checksum = CPPDefs.__ROR4__(self.checksum, 31) & MASK32
+        integer = (length + 38) if value is not None else 37
+        self.checksum = (CPPDefs.__ROR4__(self.checksum, 31) + integer) & MASK32
 
     def writeInt8(self, value):
         if value + 0x80 >= 0x100:
