@@ -498,9 +498,8 @@ class ByteStream(ChecksumEncoder):
     def writeLongLong(self, longlong):
         ChecksumEncoder.writeLongLong(self, longlong)
         self.bitoffset = 0
-        high = LogicLong.getHigherInt(longlong)
+        high, low = ChecksumEncoder._logicLongParts(longlong)
         ByteStream.writeIntToByteArray(self, high)
-        low = LogicLong.getLowerInt(longlong)
         ByteStream.writeIntToByteArray(self, low)
 
     def writeLong(self, high, low):

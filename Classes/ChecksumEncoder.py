@@ -1,5 +1,6 @@
 from Classes.CPPDefs import CPPDefs
 from Classes.Debugger import Debugger
+from Classes.Logic.LogicLong import LogicLong
 
 MASK32 = 0xFFFFFFFF
 
@@ -94,10 +95,22 @@ class ChecksumEncoder:
     def writeLong(bytestream, logicLong):
         logicLong.encode(bytestream)
 
+    @staticmethod
+    def _logicLongParts(value):
+        """Split a packed 64-bit integer or LogicLong into (high, low)."""
+        if isinstance(value, LogicLong):
+            return value.high & MASK32, value.low & MASK32
+        if hasattr(value, "high") and hasattr(value, "low"):
+            return value.high & MASK32, value.low & MASK32
+        if isinstance(value, int):
+            return LogicLong.getHigherInt(value), LogicLong.getLowerInt(value)
+        raise TypeError(f"writeLongLong expects an int or LogicLong, got {type(value).__name__}")
+
     def writeLongLong(self, logicLong):
+        high, low = self._logicLongParts(logicLong)
         self.checksum = (
-            logicLong.getLowerInt()
-            + CPPDefs.__ROR4__(logicLong.getHigherInt() + CPPDefs.__ROR4__(self.checksum, 31) + 67, 31)
+            low
+            + CPPDefs.__ROR4__(high + CPPDefs.__ROR4__(self.checksum, 31) + 67, 31)
             + 91
         ) & MASK32
 
