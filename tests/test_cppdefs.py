@@ -45,7 +45,7 @@ class RotateTests(unittest.TestCase):
             (CPPDefs.rotl64, 64), (CPPDefs.rotr64, 64),
         )
         for rotate, width in cases:
-            mask = (1 << (width * 4)) - 1
+            mask = (1 << width) - 1
             self.assertEqual(rotate(mask, 0), mask)
             self.assertEqual(rotate(mask, width), mask)
 
