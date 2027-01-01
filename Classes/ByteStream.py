@@ -15,11 +15,16 @@ class ByteStream(ChecksumEncoder):
         self.offset = 0
         self.length = len(self.messagePayload)
 
-    def clear(self, length):
-        if self.messagePayload:
-            self.messagePayload = b''
+    def clear(self, length=0):
+        """Drop all payload bytes and reset read/write state.
+
+        ``length`` is accepted for backwards compatibility with callers that
+        passed a capacity hint; buffers always start empty now.
+        """
+        self.messagePayload = b''
         self.bitoffset = 0
         self.offset = 0
+        self.length = 0
 
     def destroy(self):
         self.messagePayload = None
@@ -28,12 +33,13 @@ class ByteStream(ChecksumEncoder):
         self.length = 0
 
     def ensureCapacity(self, length):
-        offset = self.offset
-        if len(self.messagePayload) < offset + length:
-            buffer_copy = self.messagePayload
-            buf_len = length
-            self.length = buf_len
-            self.messagePayload += bytes([0] * buf_len)
+        """Zero-pad the buffer so *length* bytes fit after the current offset."""
+        if length < 0:
+            raise ValueError(f"capacity length must not be negative: {length}")
+        required = self.offset + length
+        if len(self.messagePayload) < required:
+            self.messagePayload += bytes(required - len(self.messagePayload))
+        self.length = len(self.messagePayload)
 
     def writeHexa(self, data, length):
         self.bitoffset = 0
@@ -361,6 +367,9 @@ class ByteStream(ChecksumEncoder):
 
     def removeByteArray(self):
         self.messagePayload = b''
+        self.offset = 0
+        self.bitoffset = 0
+        self.length = 0
 
     def reset(self):
         self.length = 0
