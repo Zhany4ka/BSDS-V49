@@ -1,20 +1,37 @@
+import threading
+
+
 class ClientsManager:
+    """Registry of connected players shared by all connection threads."""
 
     PlayersList = {}
+    _lock = threading.RLock()
 
+    @staticmethod
+    def _playerKey(playerID):
+        if not playerID or len(playerID) < 2:
+            raise ValueError(f"player ID must be [high, low], got {playerID!r}")
+        return playerID[1]
+
+    @staticmethod
     def AddPlayer(playerID, socket):
-        if ClientsManager.PlayersList.keys().__contains__(playerID[1]):
-            ClientsManager.RemovePlayer(playerID)
-        ClientsManager.PlayersList[playerID[1]] = {"Socket": socket}
+        key = ClientsManager._playerKey(playerID)
+        with ClientsManager._lock:
+            ClientsManager.PlayersList[key] = {"Socket": socket}
 
+    @staticmethod
     def RemovePlayer(PlayerID):
-        try:
-            ClientsManager.PlayersList.pop(PlayerID[1])
-        except KeyError:
-            print(f"Cannot remove socket with id: {PlayerID} Reason: {PlayerID} is not in the list.")
+        key = ClientsManager._playerKey(PlayerID)
+        with ClientsManager._lock:
+            return ClientsManager.PlayersList.pop(key, None) is not None
 
+    @staticmethod
     def GetAll():
-        return ClientsManager.PlayersList
+        """Return a snapshot; mutating it does not change the registry."""
+        with ClientsManager._lock:
+            return {key: dict(entry) for key, entry in ClientsManager.PlayersList.items()}
 
+    @staticmethod
     def GetCount():
-        return len(ClientsManager.PlayersList)
+        with ClientsManager._lock:
+            return len(ClientsManager.PlayersList)
