@@ -103,15 +103,28 @@ class ChecksumEncoder:
     def writeShort(self, value):
         self.checksum = (CPPDefs.__ROR4__(self.checksum, 31) + value + 19) & MASK32
 
+    @staticmethod
+    def _stringByteLength(value):
+        """Return the number of UTF-8 bytes a wire string occupies."""
+        if value is None:
+            return 0
+        if isinstance(value, str):
+            return len(value.encode("utf-8"))
+        return len(value)
+
     def writeString(self, value):
         checksum = CPPDefs.__ROR4__(self.checksum, 31)
-        if value:
-            self.checksum = (checksum + len(value) + 28) & MASK32
+        if value is not None:
+            self.checksum = (checksum + self._stringByteLength(value) + 28) & MASK32
         else:
             self.checksum = (checksum + 27) & MASK32
 
     def writeStringReference(self, value):
-        self.checksum = (len(value) + CPPDefs.__ROR4__(self.checksum, 31) + 38) & MASK32
+        self.checksum = (
+            self._stringByteLength(value)
+            + CPPDefs.__ROR4__(self.checksum, 31)
+            + 38
+        ) & MASK32
 
     def writeVInt(self, value):
         self.checksum = (value + CPPDefs.__ROR4__(self.checksum, 31) + 33) & MASK32
