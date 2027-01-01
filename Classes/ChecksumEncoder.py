@@ -72,19 +72,20 @@ class ChecksumEncoder:
         self.checksum = (CPPDefs.__ROR4__(self.checksum, 31) + integer) & MASK32
 
     def writeInt8(self, value):
-        if value + 0x80 >= 0x100:
-            Debugger.error("")
+        if not -0x80 <= value <= 0x7F:
+            Debugger.error(f"ChecksumEncoder.writeInt8 value out of range: {value}")
         self.checksum = (CPPDefs.__ROR4__(self.checksum, 31) + value + 11) & MASK32
 
     def writeInt16(self, value):
-        if value + 0x8000 >= 0x10000:
-            Debugger.error("")
+        if not -0x8000 <= value <= 0x7FFF:
+            Debugger.error(f"ChecksumEncoder.writeInt16 value out of range: {value}")
         self.checksum = (CPPDefs.__ROR4__(self.checksum, 31) + value + 19) & MASK32
 
     def writeInt24(self, value):
-        if value + 0x800000 >= 0x1000000:
-            Debugger.error("")
-        self.checksum = ((value & 0xFFFFFF) + CPPDefs.__ROR4__(self.checksum, 31) + value + 21) & MASK32
+        if not -0x800000 <= value <= 0x7FFFFF:
+            Debugger.error(f"ChecksumEncoder.writeInt24 value out of range: {value}")
+        # Only the low 24 bits of the value contribute to the checksum.
+        self.checksum = ((value & 0xFFFFFF) + CPPDefs.__ROR4__(self.checksum, 31) + 21) & MASK32
 
     def writeInt(self, value):
         self.checksum = (CPPDefs.__ROR4__(self.checksum, 31) + value + 9) & MASK32
