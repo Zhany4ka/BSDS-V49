@@ -1,9 +1,10 @@
 from Classes.ByteStreamHelper import ByteStreamHelper
 from Classes.Logic.LogicLong import LogicLong
 
+
 class LogicBattlePlayerMap:
+    @staticmethod
     def decode(bytestream, fields):
-        battleMap = fields["Map"][0]
         fields["MapID"] = LogicLong()
-        ByteStreamHelper.decodeLogicLong(self, fields["MapID"])
-        #fields[""]
+        ByteStreamHelper.decodeLogicLong(bytestream, fields["MapID"])
+        return fields
