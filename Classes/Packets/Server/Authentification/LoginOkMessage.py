@@ -112,17 +112,17 @@ class LoginOkMessage(PiranhaMessage):
             fields["Unknown2"] = self.readString()
 
         Unknown3 = self.readBoolean()
-        fields["Unknown3"] = Unknown1
+        fields["Unknown3"] = Unknown3
         if Unknown3:
             fields["Unknown4"] = self.readString()
 
         Unknown5 = self.readBoolean()
-        fields["Unknown5"] = Unknown1
+        fields["Unknown5"] = Unknown5
         if Unknown5:
             fields["Unknown6"] = self.readString()
 
         Unknown7 = self.readBoolean()
-        fields["Unknown7"] = Unknown1
+        fields["Unknown7"] = Unknown7
         if Unknown7:
             fields["Unknown8"] = self.readString()
         super().decode(fields)
