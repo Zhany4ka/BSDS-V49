@@ -143,6 +143,17 @@ class ConnectionLifecycleTests(unittest.TestCase):
         self.assertTrue(sock.closed)
         self.assertIn("timed out", "\n".join(captured.output))
 
+    def test_idle_timeout_comes_from_configuration(self):
+        sock = RecordingSocket(timeout=True)
+        connection = Connection(sock, ("127.0.0.1", 5000))
+        import Configuration
+
+        with mock.patch.dict(Configuration.settings, {"IdleTimeoutSeconds": 2.5}), \
+                self.assertLogs("bsds.connection", level="INFO") as captured:
+            run_connection(connection)
+        self.assertEqual(sock.timeouts, [2.5])
+        self.assertIn("2.5 seconds", "\n".join(captured.output))
+
     def test_disconnect_removes_registered_player(self):
         sock = RecordingSocket()
         connection = Connection(sock, ("127.0.0.1", 5000))

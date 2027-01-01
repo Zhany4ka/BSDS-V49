@@ -1,6 +1,7 @@
 import threading
 import time
 
+import Configuration
 from Classes.ClientsManager import ClientsManager
 from Classes.Crypto import Crypto
 from Classes.Errors import CryptoError
@@ -66,8 +67,9 @@ class Connection(threading.Thread):
 
     def run(self):
         cryptoInit = Crypto()
+        idle_timeout = float(Configuration.settings.get("IdleTimeoutSeconds", self.IDLE_TIMEOUT_SECONDS))
         try:
-            self.client.settimeout(self.IDLE_TIMEOUT_SECONDS)
+            self.client.settimeout(idle_timeout)
         except (AttributeError, OSError):
             pass
         try:
@@ -94,7 +96,7 @@ class Connection(threading.Thread):
         except TimeoutError:
             logger.info(
                 "client %s timed out after %.1f seconds",
-                self._peer(), self.IDLE_TIMEOUT_SECONDS,
+                self._peer(), idle_timeout,
             )
         except (ConnectionError, OSError) as error:
             logger.info("connection with %s failed: %s", self._peer(), error)
