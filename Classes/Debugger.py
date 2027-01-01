@@ -1,8 +1,8 @@
 class Debugger:
     @staticmethod
-    def error(message):
-        print("[ERROR]", message)
+    def error(message, *details):
+        print("[ERROR]", message, *details)
 
     @staticmethod
-    def warning(message):
-        print("[WARNING]", message)
+    def warning(message, *details):
+        print("[WARNING]", message, *details)
