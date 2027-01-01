@@ -43,6 +43,22 @@ class StringReferenceTests(unittest.TestCase):
     def test_negative_length_returns_empty(self):
         self.assertEqual(make_stream(b"\xff\xff\xff\xff").readStringReference(10), "")
 
+    def test_none_reference_is_encoded_as_null(self):
+        stream = make_stream()
+        stream.writeStringReference(None)
+        self.assertEqual(bytes(stream.messagePayload), b"\xff\xff\xff\xff")
+        self.assertEqual(make_stream(bytes(stream.messagePayload)).readStringReference(10), "")
+
+    def test_reference_roundtrip(self):
+        for value in ("Brawl", "é", "a😀b"):
+            with self.subTest(value=value):
+                stream = make_stream()
+                stream.writeStringReference(value)
+                self.assertEqual(
+                    make_stream(bytes(stream.messagePayload)).readStringReference(10),
+                    value,
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

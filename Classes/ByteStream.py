@@ -488,25 +488,10 @@ class ByteStream(ChecksumEncoder):
         self.messagePayload = bytes(tempBuf)
         self.offset += 2
 
-    def writeString(self, value=None):
-        ChecksumEncoder.writeString(self, value)
-        self.bitoffset = 0
-        if value != None:
-            str_bytes = LogicStringUtil.getBytes(value)
-            str_length = LogicStringUtil.getByteLength(str_bytes)
-            if str_length < 900001:
-                ByteStream.writeIntToByteArray(self, str_length)
-                self.messagePayload += str_bytes
-                self.offset += str_length
-            else:
-                Debugger.warning(f"ByteStream::writeString invalid string length {str_length}")
-                ByteStream.writeIntToByteArray(self, -1)
-        else:
+    def _writeStringBytes(self, value, method_name):
+        if value is None:
             ByteStream.writeIntToByteArray(self, -1)
-
-    def writeStringReference(self, value):
-        ChecksumEncoder.writeStringReference(self, value)
-        self.bitoffset = 0
+            return
         str_bytes = LogicStringUtil.getBytes(value)
         str_length = LogicStringUtil.getByteLength(str_bytes)
         if str_length < 900001:
@@ -514,8 +499,18 @@ class ByteStream(ChecksumEncoder):
             self.messagePayload += str_bytes
             self.offset += str_length
         else:
-            Debugger.warning(f"ByteStream::writeString invalid string length {str_length}")
+            Debugger.warning(f"ByteStream::{method_name} invalid string length {str_length}")
             ByteStream.writeIntToByteArray(self, -1)
+
+    def writeString(self, value=None):
+        ChecksumEncoder.writeString(self, value)
+        self.bitoffset = 0
+        self._writeStringBytes(value, "writeString")
+
+    def writeStringReference(self, value=None):
+        ChecksumEncoder.writeStringReference(self, value)
+        self.bitoffset = 0
+        self._writeStringBytes(value, "writeStringReference")
 
     def writeVInt(self, data):
         self.bitoffset = 0
