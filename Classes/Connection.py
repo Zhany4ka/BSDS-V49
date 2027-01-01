@@ -1,60 +1,104 @@
-import time
 import threading
-import traceback
+import time
 
 from Classes.ClientsManager import ClientsManager
+from Classes.Crypto import Crypto
+from Classes.Errors import CryptoError
 from Classes.Instances.Classes.Player import Player
 from Classes.MessageManager import MessageManager
 from Classes.Messaging import Messaging
-from Classes.Crypto import Crypto
+from Classes.ServerLog import get_logger
+
+logger = get_logger("connection")
 
 
 class Connection(threading.Thread):
+    IDLE_TIMEOUT_SECONDS = 7.0
+
     def __init__(self, socket, address):
-        super().__init__()
+        super().__init__(daemon=True)
         self.client = socket
         self.address = address
         self.player = Player()
-        self.timeout = time.time()
+        self.timeout = time.monotonic()
+        self._closed = False
+
+    def _peer(self):
+        try:
+            return f"{self.address[0]}:{self.address[1]}"
+        except (TypeError, IndexError):
+            return str(self.address)
+
+    def _recv_exact(self, count):
+        """Read exactly *count* bytes; return ``None`` on EOF before that."""
+        if count == 0:
+            return b''
+        data = bytearray()
+        while len(data) < count:
+            packet = self.client.recv(count - len(data))
+            if not packet:
+                return None
+            data.extend(packet)
+        return bytes(data)
 
     def recv(self, n):
-        data = bytearray()
-        while len(data) < n:
-            packet = self.client.recv(n - len(data))
-            if not packet:
-                return b''
-            data.extend(packet)
-        return data
+        """Backwards-compatible wrapper returning empty bytes on EOF."""
+        data = self._recv_exact(n)
+        return b'' if data is None else data
+
+    def close(self):
+        """Remove the player from the registry and close the socket once."""
+        if self._closed:
+            return
+        self._closed = True
+        try:
+            allSockets = ClientsManager.GetAll()
+            entry = allSockets.get(self.player.ID[1])
+            if entry is not None and entry["Socket"] == self.client:
+                ClientsManager.RemovePlayer(self.player.ID)
+        except Exception:
+            logger.exception("failed to remove player %s from the registry", self.player.ID[1])
+        finally:
+            try:
+                self.client.close()
+            except OSError:
+                logger.debug("socket for %s was already closed", self._peer())
 
     def run(self):
         cryptoInit = Crypto()
         try:
+            self.client.settimeout(self.IDLE_TIMEOUT_SECONDS)
+        except (AttributeError, OSError):
+            pass
+        try:
             while True:
-                time.sleep(0.001)
-                messageHeader = self.client.recv(7)
-                if len(messageHeader) >= 7:
-                    headerData = Messaging.readHeader(messageHeader)
-                    self.timeout = time.time()
-                    packetPayload = Connection.recv(self, headerData[1])
-                    packetID = headerData[0]
-                    packetPayload = cryptoInit.decryptClient(packetID, bytes(packetPayload))
-                    # print("Received", packetID, LogicLaserMessageFactory.getMessageName(packetID), "length", headerData[1], "data", packetPayload, '\n')
-                    MessageManager.receiveMessage(self, packetID, packetPayload, cryptoInit)
-
-                if time.time() - self.timeout > 7:
-                    print(f"Client with ip: {self.address} disconnected!")
-                    allSockets = ClientsManager.GetAll()
-                    if self.player.ID[1] in allSockets.keys() and allSockets[self.player.ID[1]]["Socket"] == self.client:
-                        ClientsManager.RemovePlayer(self.player.ID)
-                    self.client.close()
+                messageHeader = self._recv_exact(Messaging.HEADER_SIZE)
+                if messageHeader is None:
+                    logger.info("client %s disconnected", self._peer())
                     break
-
-        except ConnectionError:
-            print(f"Client with ip: {self.address} disconnected!")
-            allSockets = ClientsManager.GetAll()
-            if self.player.ID[1] in allSockets.keys() and allSockets[self.player.ID[1]]["Socket"] == self.client:
-                ClientsManager.RemovePlayer(self.player.ID)
-            self.client.close()
-
+                headerData = Messaging.readHeader(messageHeader)
+                packetID = headerData[0]
+                payloadLength = headerData[1]
+                packetPayload = self._recv_exact(payloadLength)
+                if packetPayload is None:
+                    logger.info("client %s closed the connection mid-packet", self._peer())
+                    break
+                self.timeout = time.monotonic()
+                try:
+                    packetPayload = cryptoInit.decryptClient(packetID, packetPayload)
+                except CryptoError as error:
+                    logger.warning("rejected packet %s from %s: %s", packetID, self._peer(), error)
+                    break
+                MessageManager.receiveMessage(self, packetID, packetPayload, cryptoInit)
+                self.timeout = time.monotonic()
+        except TimeoutError:
+            logger.info(
+                "client %s timed out after %.1f seconds",
+                self._peer(), self.IDLE_TIMEOUT_SECONDS,
+            )
+        except (ConnectionError, OSError) as error:
+            logger.info("connection with %s failed: %s", self._peer(), error)
         except Exception:
-            print(traceback.format_exc())
+            logger.exception("unhandled error while serving %s", self._peer())
+        finally:
+            self.close()
