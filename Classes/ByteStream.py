@@ -403,11 +403,15 @@ class ByteStream(ChecksumEncoder):
             self.messagePayload[self.offset - 1] |= 1 << (self.bitoffset & 7)
         self.bitoffset = (self.bitoffset + 1) & 7
 
+    def _appendUnsigned(self, value, width, byteorder):
+        mask = (1 << (width * 8)) - 1
+        self.messagePayload.extend((value & mask).to_bytes(width, byteorder))
+        self.offset += width
+
     def writeByte(self, value):
         ChecksumEncoder.writeByte(self, value)
         self.bitoffset = 0
-        self.messagePayload.append(value & 0xFF)
-        self.offset += 1
+        self._appendUnsigned(value, 1, "big")
 
     def writeBytes(self, value, length=None):
         """Write a 32-bit length prefix followed by raw bytes.
@@ -441,22 +445,17 @@ class ByteStream(ChecksumEncoder):
     def writeInt8(self, value):
         ChecksumEncoder.writeInt8(self, value)
         self.bitoffset = 0
-        self.messagePayload.append(value & 0xFF)
-        self.offset += 1
+        self._appendUnsigned(value, 1, "big")
 
     def writeInt16(self, value):
         ChecksumEncoder.writeInt16(self, value)
         self.bitoffset = 0
-        self.messagePayload.extend(((value >> 8) & 0xFF, value & 0xFF))
-        self.offset += 2
+        self._appendUnsigned(value, 2, "big")
 
     def writeInt24(self, value):
         ChecksumEncoder.writeInt24(self, value)
         self.bitoffset = 0
-        self.messagePayload.extend(
-            ((value >> 16) & 0xFF, (value >> 8) & 0xFF, value & 0xFF)
-        )
-        self.offset += 3
+        self._appendUnsigned(value, 3, "big")
 
     def writeInt(self, value):
         ChecksumEncoder.writeInt(self, value)
@@ -464,17 +463,11 @@ class ByteStream(ChecksumEncoder):
 
     def writeIntLittleEndian(self, value):
         self.bitoffset = 0
-        self.messagePayload.extend(
-            (value & 0xFF, (value >> 8) & 0xFF, (value >> 16) & 0xFF, (value >> 24) & 0xFF)
-        )
-        self.offset += 4
+        self._appendUnsigned(value, 4, "little")
 
     def writeIntToByteArray(self, value):
         self.bitoffset = 0
-        self.messagePayload.extend(
-            ((value >> 24) & 0xFF, (value >> 16) & 0xFF, (value >> 8) & 0xFF, value & 0xFF)
-        )
-        self.offset += 4
+        self._appendUnsigned(value, 4, "big")
 
     def writeLongLong(self, longlong):
         ChecksumEncoder.writeLongLong(self, longlong)
@@ -490,8 +483,7 @@ class ByteStream(ChecksumEncoder):
     def writeShort(self, value):
         ChecksumEncoder.writeShort(self, value)
         self.bitoffset = 0
-        self.messagePayload.extend(((value >> 8) & 0xFF, value & 0xFF))
-        self.offset += 2
+        self._appendUnsigned(value, 2, "big")
 
     def _writeStringBytes(self, value, method_name):
         if value is None:
