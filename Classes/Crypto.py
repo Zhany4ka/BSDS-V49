@@ -10,26 +10,42 @@ from Classes.TweetnaclCrypto.tweetnacl import (
 
 
 class Nonce:
+    LENGTH = 24
+    KEY_LENGTH = 32
+
+    @staticmethod
+    def _checkLength(value, expected, name):
+        if len(value) != expected:
+            raise ValueError(f"{name} must be {expected} bytes, got {len(value)}")
+        return value
+
     def __init__(self, nonce=None, clientKey=None, serverKey=None):
-        if not clientKey:
-            if nonce:
-                self._nonce = nonce
+        if clientKey is None:
+            if nonce is None:
+                self._nonce = urandom(self.LENGTH)
             else:
-                self._nonce = urandom(24)
+                self._nonce = self._checkLength(bytes(nonce), self.LENGTH, "nonce")
         else:
-            b2 = blake2b(digest_size=24)
-            if nonce:
-                b2.update(bytes(nonce))
-            b2.update(bytes(clientKey))
+            if serverKey is None:
+                raise ValueError("serverKey is required when clientKey is given")
+            clientKey = self._checkLength(bytes(clientKey), self.KEY_LENGTH, "clientKey")
+            serverKey = self._checkLength(bytes(serverKey), self.KEY_LENGTH, "serverKey")
+            b2 = blake2b(digest_size=self.LENGTH)
+            if nonce is not None:
+                b2.update(self._checkLength(bytes(nonce), self.LENGTH, "nonce"))
+            b2.update(clientKey)
             b2.update(serverKey)
             self._nonce = b2.digest()
 
     def __bytes__(self):
         return self._nonce
+
     def __len__(self):
         return len(self._nonce)
+
     def increment(self):
-        self._nonce = (int.from_bytes(self._nonce, 'little') + 2).to_bytes(24, 'little')
+        value = (int.from_bytes(self._nonce, 'little') + 2) & ((1 << 192) - 1)
+        self._nonce = value.to_bytes(self.LENGTH, 'little')
 
 
 class Crypto:
