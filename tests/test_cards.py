@@ -64,6 +64,17 @@ class CardsTests(unittest.TestCase):
     def test_methods_are_usable_on_instances(self):
         self.assertEqual(Cards().getStarpowersID(self.root), [0, 3])
 
+    def test_card_type_matching_is_case_insensitive(self):
+        write_table(self.root / "cards.csv", [
+            ["StarA", "", "", "Alpha", "false", "", "", "4"],
+            ["BasicA", "", "", "Alpha", "false", "", "", "0"],
+            ["Hidden", "", "", "Alpha", "true", "", "", "4"],
+        ])
+        self.assertEqual(Cards.getStarpowersID(self.root), [0])
+        self.assertEqual(Cards.getBrawlersUnlockID(self.root), [1])
+        self.assertEqual(Cards.getBrawlerStarpowers(0, self.root), [0])
+        self.assertEqual(Cards.getBrawlerUnlockID(0, self.root), 1)
+
     def test_short_rows_are_ignored(self):
         write_table(self.root / "cards.csv", [
             ["Short"],

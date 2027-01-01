@@ -13,7 +13,7 @@ class Cards:
     def getStarpowersID(assets_dir=None):
         CardSkillsID = []
         for index, row in iter_rows("cards.csv", assets_dir):
-            if len(row) > 7 and row[7] == '4' and row[4].lower() != "true":
+            if len(row) > 7 and row[7].lower() == '4' and row[4].lower() != "true":
                 CardSkillsID.append(index)
         return CardSkillsID
 
@@ -45,6 +45,6 @@ class Cards:
     def getBrawlersUnlockID(assets_dir=None):
         CardUnlockID = []
         for index, row in iter_rows("cards.csv", assets_dir):
-            if len(row) > 7 and row[7] == '0' and row[4].lower() != "true":
+            if len(row) > 7 and row[7].lower() == '0' and row[4].lower() != "true":
                 CardUnlockID.append(index)
         return CardUnlockID
