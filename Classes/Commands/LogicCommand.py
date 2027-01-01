@@ -7,7 +7,6 @@ class LogicCommand(ByteStream):
     def __init__(self, commandData):
         super().__init__(commandData)
         self.messageBuffer = commandData
-        self.messagePayload = commandData
 
     def encode(self, fields):
         self.writeVInt(0)

@@ -10,7 +10,11 @@ from Classes.Logic.LogicLong import LogicLong
 class ByteStream(ChecksumEncoder):
     def __init__(self, messageBuffer, unknown=0):
         super().__init__()
-        self.messagePayload = messageBuffer
+        # A mutable buffer keeps appends amortised O(1).  The previous
+        # bytes-backed implementation copied the entire payload for every
+        # write (list(payload) + bytes(list)), which is quadratic for the
+        # large home-data messages.
+        self.messagePayload = bytearray(messageBuffer or b"")
         self.bitoffset = 0
         self.offset = 0
         self.length = len(self.messagePayload)
@@ -21,7 +25,7 @@ class ByteStream(ChecksumEncoder):
         ``length`` is accepted for backwards compatibility with callers that
         passed a capacity hint; buffers always start empty now.
         """
-        self.messagePayload = b''
+        self.messagePayload = bytearray()
         self.bitoffset = 0
         self.offset = 0
         self.length = 0
@@ -38,7 +42,7 @@ class ByteStream(ChecksumEncoder):
             raise ValueError(f"capacity length must not be negative: {length}")
         required = self.offset + length
         if len(self.messagePayload) < required:
-            self.messagePayload += bytes(required - len(self.messagePayload))
+            self.messagePayload.extend(bytes(required - len(self.messagePayload)))
         self.length = len(self.messagePayload)
 
     def writeHexa(self, data, length):
@@ -47,7 +51,7 @@ class ByteStream(ChecksumEncoder):
             if data.startswith('0x'):
                 data = data[2:]
 
-            self.messagePayload += bytes.fromhex(''.join(data.split()).replace('-', ''))
+            self.messagePayload.extend(bytes.fromhex(''.join(data.split()).replace('-', '')))
             self.offset += length
 
     def getBitOffset(self):
@@ -366,7 +370,7 @@ class ByteStream(ChecksumEncoder):
         return result
 
     def removeByteArray(self):
-        self.messagePayload = b''
+        self.messagePayload = bytearray()
         self.offset = 0
         self.bitoffset = 0
         self.length = 0
@@ -397,22 +401,17 @@ class ByteStream(ChecksumEncoder):
 
     def writeBoolean(self, value):
         ChecksumEncoder.writeBoolean(self, value & 1)
-        tempBuf = list(self.messagePayload)
         if self.bitoffset == 0:
-            offset = self.offset
+            self.messagePayload.append(0)
             self.offset += 1
-            tempBuf.append(0)
         if (value & 1) != 0:
-            tempBuf[self.offset - 1] = tempBuf[self.offset - 1] | 1 << (self.bitoffset & 31)
-        self.bitoffset = self.bitoffset + 1 & 7
-        self.messagePayload = bytes(tempBuf)
+            self.messagePayload[self.offset - 1] |= 1 << (self.bitoffset & 7)
+        self.bitoffset = (self.bitoffset + 1) & 7
 
     def writeByte(self, value):
         ChecksumEncoder.writeByte(self, value)
         self.bitoffset = 0
-        tempBuf = list(self.messagePayload)
-        tempBuf.append(value & 0xFF)
-        self.messagePayload = bytes(tempBuf)
+        self.messagePayload.append(value & 0xFF)
         self.offset += 1
 
     def writeBytes(self, value, length=None):
@@ -441,34 +440,27 @@ class ByteStream(ChecksumEncoder):
         ChecksumEncoder.writeBytes(self, value, length)
         self.bitoffset = 0
         ByteStream.writeIntToByteArray(self, length)
-        self.messagePayload += value
+        self.messagePayload.extend(value)
         self.offset += length
 
     def writeInt8(self, value):
         ChecksumEncoder.writeInt8(self, value)
         self.bitoffset = 0
-        tempBuf = list(self.messagePayload)
-        tempBuf.append(value & 0xFF)
-        self.messagePayload = bytes(tempBuf)
+        self.messagePayload.append(value & 0xFF)
         self.offset += 1
-        
+
     def writeInt16(self, value):
         ChecksumEncoder.writeInt16(self, value)
         self.bitoffset = 0
-        tempBuf = list(self.messagePayload)
-        tempBuf.append(value >> 8 & 0xFF)
-        tempBuf.append(value & 0xFF)
-        self.messagePayload = bytes(tempBuf)
+        self.messagePayload.extend(((value >> 8) & 0xFF, value & 0xFF))
         self.offset += 2
 
     def writeInt24(self, value):
         ChecksumEncoder.writeInt24(self, value)
         self.bitoffset = 0
-        tempBuf = list(self.messagePayload)
-        tempBuf.append(value >> 16 & 0xFF)
-        tempBuf.append(value >> 8 & 0xFF)
-        tempBuf.append(value & 0xFF)
-        self.messagePayload = bytes(tempBuf)
+        self.messagePayload.extend(
+            ((value >> 16) & 0xFF, (value >> 8) & 0xFF, value & 0xFF)
+        )
         self.offset += 3
 
     def writeInt(self, value):
@@ -477,22 +469,16 @@ class ByteStream(ChecksumEncoder):
 
     def writeIntLittleEndian(self, value):
         self.bitoffset = 0
-        tempBuf = list(self.messagePayload)
-        tempBuf.append(value & 0xFF)
-        tempBuf.append(value >> 8 & 0xFF)
-        tempBuf.append(value >> 16 & 0xFF)
-        tempBuf.append(value >> 24 & 0xFF)
-        self.messagePayload = bytes(tempBuf)
+        self.messagePayload.extend(
+            (value & 0xFF, (value >> 8) & 0xFF, (value >> 16) & 0xFF, (value >> 24) & 0xFF)
+        )
         self.offset += 4
 
     def writeIntToByteArray(self, value):
         self.bitoffset = 0
-        tempBuf = list(self.messagePayload)
-        tempBuf.append(value >> 24 & 0xFF)
-        tempBuf.append(value >> 16 & 0xFF)
-        tempBuf.append(value >> 8 & 0xFF)
-        tempBuf.append(value & 0xFF)
-        self.messagePayload = bytes(tempBuf)
+        self.messagePayload.extend(
+            ((value >> 24) & 0xFF, (value >> 16) & 0xFF, (value >> 8) & 0xFF, value & 0xFF)
+        )
         self.offset += 4
 
     def writeLongLong(self, longlong):
@@ -509,10 +495,7 @@ class ByteStream(ChecksumEncoder):
     def writeShort(self, value):
         ChecksumEncoder.writeShort(self, value)
         self.bitoffset = 0
-        tempBuf = list(self.messagePayload)
-        tempBuf.append(value >> 8 & 0xFF)
-        tempBuf.append(value & 0xFF)
-        self.messagePayload = bytes(tempBuf)
+        self.messagePayload.extend(((value >> 8) & 0xFF, value & 0xFF))
         self.offset += 2
 
     def _writeStringBytes(self, value, method_name):
@@ -523,7 +506,7 @@ class ByteStream(ChecksumEncoder):
         str_length = LogicStringUtil.getByteLength(str_bytes)
         if str_length < 900001:
             ByteStream.writeIntToByteArray(self, str_length)
-            self.messagePayload += str_bytes
+            self.messagePayload.extend(str_bytes)
             self.offset += str_length
         else:
             Debugger.warning(f"ByteStream::{method_name} invalid string length {str_length}")
@@ -567,7 +550,7 @@ class ByteStream(ChecksumEncoder):
                 byte |= 0x80
             final.append(byte)
         self.offset += size
-        self.messagePayload += bytes(final)
+        self.messagePayload.extend(final)
 
     def writeVLong(self, high, low):
         ChecksumEncoder.writeVLong(self, high, low)
@@ -582,7 +565,7 @@ class ByteStream(ChecksumEncoder):
         compressedText = zlib.compress(data)
         self.writeInt(len(compressedText) + 4)
         self.writeIntLittleEndian(len(data))
-        self.messagePayload += compressedText
+        self.messagePayload.extend(compressedText)
         self.offset += len(compressedText)
 
     def readCompressedString(self):
