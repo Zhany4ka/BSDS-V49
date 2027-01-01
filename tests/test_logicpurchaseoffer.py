@@ -79,6 +79,29 @@ class PurchaseOfferTests(unittest.TestCase):
         self.assertEqual(len(connection.client.sent), 1)
         self.assertEqual(Messaging.readHeader(connection.client.sent[0])[0], 24104)
 
+    def test_unknown_command_does_not_stop_later_commands(self):
+        # Placeholder command 202 is not executable; the following 519 command
+        # must still run.
+        stream = make_stream()
+        stream.writeBoolean(False)
+        stream.writeVInt(0)
+        stream.writeVInt(0)
+        stream.writeVInt(2)
+        stream.writeVInt(202)          # placeholder command, no payload fields
+        stream.writeVInt(519)          # executable command
+        stream.writeVInt(0)
+        stream.writeVInt(0)
+        stream.writeVLong(0, 0)
+        stream.writeVInt(0)
+        stream.writeDataReference(8, 16)
+        connection = FakeConnection()
+        message, fields = decode_turn(stream_bytes(stream))
+        self.assertEqual([command["ID"] for command in fields["Commands"]], [202, 519])
+        with contextlib.redirect_stdout(io.StringIO()):
+            message.execute(connection, fields, PlainCrypto())
+        self.assertEqual(len(connection.client.sent), 1)
+        self.assertEqual(Messaging.readHeader(connection.client.sent[0])[0], 24104)
+
     def test_non_zero_unknown_does_not_send(self):
         connection = FakeConnection()
         command = LogicPurchaseOfferCommand(b"")
