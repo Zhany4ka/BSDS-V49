@@ -1,14 +1,14 @@
 import zlib
 from Classes.Logic.LogicLong import LogicLong
 
+
 class ByteStreamHelper:
     def readDataReference(self):
-        result = []
-        result.append(self.readVInt())
-        if not result[0]:
+        high = self.readVInt()
+        if not high:
             return None
-        result.append(self.readVInt())
-        return result
+        low = self.readVInt()
+        return [high, low]
 
     def writeDataReference(self, high=0, low=-1):
         self.writeVInt(high)
@@ -19,15 +19,23 @@ class ByteStreamHelper:
         compressedText = zlib.compress(data)
         self.writeInt(len(compressedText) + 4)
         self.writeIntLittleEndian(len(data))
-        self.buffer += compressedText
+        self.messagePayload += compressedText
+        self.offset += len(compressedText)
 
     def decompress(self):
         data_length = self.readInt()
         self.readIntLittleEndian()
-        return zlib.decompress(self.readBytes(data_length - 4))
+        if data_length < 4:
+            return b''
+        compressed = self.readBytes(data_length - 4, max=0xFFFFFF)
+        if not compressed:
+            return b''
+        return zlib.decompress(compressed)
 
     def decodeIntList(self):
         length = self.readVInt()
+        if length < 0:
+            raise ValueError(f"negative int list length: {length}")
         intList = []
         for i in range(length):
             intList.append(self.readVInt())
@@ -36,13 +44,14 @@ class ByteStreamHelper:
     def decodeLogicLong(self, logicLong=None):
         if logicLong is None:
             logicLong = LogicLong(0, 0)
-        high = self.readVInt()
-        logicLong.high = high
-        low = self.readVInt()
-        logicLong.low = low
+        logicLong.high = self.readVInt()
+        logicLong.low = self.readVInt()
+        return logicLong
 
     def decodeLogicLongList(self):
         length = self.readVInt()
+        if length < 0:
+            raise ValueError(f"negative logic-long list length: {length}")
         logicLongList = []
         for i in range(length):
             logicLongList.append(LogicLong(self.readVInt(), self.readVInt()))
@@ -57,12 +66,12 @@ class ByteStreamHelper:
     def encodeLogicLong(self, logicLong):
         if logicLong is None:
             logicLong = LogicLong(0, 0)
-        self.writeVInt(logicLong.getHigherInt(self))
-        self.writeVInt(logicLong.getLowerInt(self))
+        self.writeVInt(logicLong.high)
+        self.writeVInt(logicLong.low)
 
     def encodeLogicLongList(self, logicLongList):
         length = len(logicLongList)
-        self.writeVInt(self, length)
+        self.writeVInt(length)
         for logicLong in logicLongList:
-            self.writeVInt(logicLong.getHigherInt(self))
-            self.writeVInt(logicLong.getLowerInt(self))
+            self.writeVInt(logicLong.high)
+            self.writeVInt(logicLong.low)
