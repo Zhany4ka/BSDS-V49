@@ -1,18 +1,11 @@
-import csv
+from Classes.Files.CsvTable import iter_rows
 
 
 class PlayerThumbnails:
-    def getThumbnailsID():
+    @staticmethod
+    def getThumbnailsID(assets_dir=None):
         ThumbnailsID = []
-        with open('Classes/Files/assets/csv_logic/player_thumbnails.csv') as csv_file:
-            csv_reader = csv.reader(csv_file, delimiter=',')
-            line_count = 0
-            for row in csv_reader:
-                if line_count == 0 or line_count == 1:
-                    line_count += 1
-                else:
-                    if row[8].lower() == 'true':
-                        ThumbnailsID.append(line_count - 2)
-                    if row[0] != "":
-                        line_count += 1
-            return ThumbnailsID
+        for index, row in iter_rows("player_thumbnails.csv", assets_dir):
+            if len(row) > 8 and row[8].lower() == 'true':
+                ThumbnailsID.append(index)
+        return ThumbnailsID
