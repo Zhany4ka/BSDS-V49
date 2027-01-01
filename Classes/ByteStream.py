@@ -550,15 +550,25 @@ class ByteStream(ChecksumEncoder):
 
     def writeCompressedString(self, data):
         self.bitoffset = 0
+        if data is None:
+            data = b''
         compressedText = zlib.compress(data)
         self.writeInt(len(compressedText) + 4)
         self.writeIntLittleEndian(len(data))
         self.messagePayload += compressedText
+        self.offset += len(compressedText)
 
     def readCompressedString(self):
         data_length = self.readInt()
         self.readIntLittleEndian()
-        return zlib.decompress(self.readBytes(data_length - 4))
+        if data_length < 4:
+            return b''
+        # Compressed strings routinely exceed the default readBytes limit, so
+        # use the maximum payload size accepted by the 24-bit frame header.
+        compressed = self.readBytes(data_length - 4, max=0xFFFFFF)
+        if not compressed:
+            return b''
+        return zlib.decompress(compressed)
 
     #region ByteStreamHelper lazy call
 
