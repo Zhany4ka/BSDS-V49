@@ -60,6 +60,11 @@ class PurchaseOfferTests(unittest.TestCase):
         self.assertEqual(command["Fields"]["Unk2"], [8, 16])
         self.assertEqual(command["Instance"].getCommandType(), 519)
 
+    def test_decoded_command_name_is_logged_at_debug(self):
+        with self.assertLogs("bsds.turn", level="DEBUG") as captured:
+            decode_turn(build_turn())
+        self.assertIn("LogicPurchaseOfferCommand", "\n".join(captured.output))
+
     def test_execute_sends_out_of_sync_for_zero_unknown(self):
         connection = FakeConnection()
         command = LogicPurchaseOfferCommand(b"")

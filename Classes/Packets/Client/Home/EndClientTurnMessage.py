@@ -1,6 +1,8 @@
 from Classes.Logic.LogicCommandManager import LogicCommandManager
-
 from Classes.Packets.PiranhaMessage import PiranhaMessage
+from Classes.ServerLog import get_logger
+
+logger = get_logger("turn")
 
 
 class EndClientTurnMessage(PiranhaMessage):
@@ -23,7 +25,7 @@ class EndClientTurnMessage(PiranhaMessage):
             fields["Commands"].append({"ID": self.readVInt()})
             if LogicCommandManager.commandExist(fields["Commands"][i]["ID"]):
                 command = LogicCommandManager.createCommand(fields["Commands"][i]["ID"])
-                print("Command", LogicCommandManager.getCommandsName(fields["Commands"][i]["ID"]))
+                logger.debug("command %s", LogicCommandManager.getCommandsName(fields["Commands"][i]["ID"]))
                 if command is not None:
                     fields["Commands"][i]["Fields"] = command.decode(self)
                     fields["Commands"][i]["Instance"] = command
