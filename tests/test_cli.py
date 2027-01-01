@@ -79,7 +79,7 @@ class ParseArgsTests(unittest.TestCase):
                 self.assertIn("port", stderr.getvalue().lower())
 
     def test_invalid_idle_timeout_is_reported(self):
-        for value in ("0", "-1"):
+        for value in ("0", "-1", "nan", "inf", "-inf"):
             with self.subTest(value=value):
                 with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as caught:
                     self.parse(["--idle-timeout", value])

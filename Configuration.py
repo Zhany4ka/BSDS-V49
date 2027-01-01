@@ -1,3 +1,5 @@
+import math
+
 # Server configuration.
 #
 # DisableNagle: reduce delay and improve performance between client and server,
@@ -49,7 +51,12 @@ def validate_settings(values=None):
         raise ValueError(f"Port must be an integer between 1 and 65535, got {port!r}")
 
     idle = merged["IdleTimeoutSeconds"]
-    if isinstance(idle, bool) or not isinstance(idle, (int, float)) or idle <= 0:
+    if (
+        isinstance(idle, bool)
+        or not isinstance(idle, (int, float))
+        or not math.isfinite(idle)
+        or idle <= 0
+    ):
         raise ValueError(f"IdleTimeoutSeconds must be a positive number, got {idle!r}")
 
     log_level = merged["LogLevel"]

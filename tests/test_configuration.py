@@ -84,6 +84,13 @@ class ConfigurationTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     Configuration.validate_settings({"IdleTimeoutSeconds": value})
 
+    def test_non_finite_idle_timeouts_are_rejected(self):
+        for value in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError) as caught:
+                    Configuration.validate_settings({"IdleTimeoutSeconds": value})
+                self.assertIn("IdleTimeoutSeconds", str(caught.exception))
+
     def test_log_level_validation(self):
         for value in ("", "TRACE", "verbose", 10, None):
             with self.subTest(value=value):
