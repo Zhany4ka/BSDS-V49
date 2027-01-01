@@ -184,9 +184,9 @@ class ByteStream(ChecksumEncoder):
 
     def _require(self, count):
         """Raise a descriptive error if *count* bytes cannot be read."""
-        end = self.offset + count
-        if count < 0 or end > len(self.messagePayload):
-            available = len(self.messagePayload) - self.offset
+        payload = self.messagePayload
+        available = 0 if payload is None else max(0, len(payload) - self.offset)
+        if count < 0 or self.offset < 0 or payload is None or self.offset + count > len(payload):
             raise StreamUnderflowError(
                 f"cannot read {count} byte(s) at offset {self.offset}: "
                 f"{available} available"
@@ -194,14 +194,19 @@ class ByteStream(ChecksumEncoder):
 
     def readBoolean(self):
         bitoffset = self.bitoffset
+        payload = self.messagePayload
+        if payload is None:
+            raise StreamUnderflowError(
+                f"cannot read a boolean at offset {self.offset}, bit offset {bitoffset}"
+            )
         offset = self.offset + (8 - bitoffset >> 3)
-        if offset <= 0 or offset > len(self.messagePayload):
+        if offset <= 0 or offset > len(payload):
             raise StreamUnderflowError(
                 f"cannot read a boolean at offset {self.offset}, bit offset {bitoffset}"
             )
         self.offset = offset
         self.bitoffset = bitoffset + 1 & 7
-        return (1 << (bitoffset & 31) & self.messagePayload[offset - 1]) != 0
+        return (1 << (bitoffset & 31) & payload[offset - 1]) != 0
 
     def readByte(self):
         self._require(1)
