@@ -55,8 +55,22 @@ class CompressedStringTests(unittest.TestCase):
                 self.assertEqual(make_stream(payload).readCompressedString(), b"")
 
     def test_null_length_marker(self):
+        import contextlib
+        import io
+
         payload = b"\xff\xff\xff\xff\x00\x00\x00\x00"
-        self.assertEqual(make_stream(payload).readCompressedString(), b"")
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            result = make_stream(payload).readCompressedString()
+        self.assertEqual(result, b"")
+        self.assertEqual(output.getvalue(), "")
+
+    def test_bad_length_short_compressed_payload_is_rejected(self):
+        from Classes.Errors import StreamUnderflowError
+
+        payload = b"\x00\x00\x00\x10\x04\x00\x00\x00short"
+        with self.assertRaises(StreamUnderflowError):
+            make_stream(payload).readCompressedString()
 
 
 if __name__ == "__main__":

@@ -601,6 +601,9 @@ class ByteStream(ChecksumEncoder):
     def readCompressedString(self):
         data_length = self.readInt()
         self.readIntLittleEndian()
+        if data_length == 0xFFFFFFFF:
+            # Null strings are written as a -1 (0xFFFFFFFF) length marker.
+            return b''
         if data_length < 4:
             return b''
         # Compressed strings routinely exceed the default readBytes limit, so
