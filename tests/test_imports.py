@@ -41,8 +41,16 @@ class ModuleImportTests(unittest.TestCase):
         self.assertEqual({}, failures)
 
     def test_all_sources_compile(self):
+        skipped = {".git", "__pycache__", ".venv", "venv", ".pytest_cache"}
+        sources = [
+            path for path in sorted(REPO_ROOT.rglob("*.py"))
+            if not any(part in skipped for part in path.relative_to(REPO_ROOT).parts)
+        ]
+        self.assertGreater(len(sources), 60)
+        self.assertIn(REPO_ROOT / "Core.py", sources)
+        self.assertIn(REPO_ROOT / "Configuration.py", sources)
         with tempfile.TemporaryDirectory() as tmp:
-            for path in sorted((REPO_ROOT / "Classes").rglob("*.py")):
+            for path in sources:
                 try:
                     py_compile.compile(
                         str(path),
