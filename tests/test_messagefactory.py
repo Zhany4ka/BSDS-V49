@@ -51,18 +51,22 @@ class MessageRegistryTests(unittest.TestCase):
         self.assertFalse(LogicLaserMessageFactory.messageExist(999999))
 
     def test_unknown_message_is_skipped(self):
-        output = io.StringIO()
-        with contextlib.redirect_stdout(output):
+        with self.assertLogs("bsds.factory", level="DEBUG") as captured:
             message = LogicLaserMessageFactory.createMessageByType(999999, b"")
         self.assertIsNone(message)
-        self.assertIn("999999 skipped", output.getvalue())
+        self.assertIn("999999 skipped", "\n".join(captured.output))
 
     def test_string_placeholder_is_skipped(self):
-        output = io.StringIO()
-        with contextlib.redirect_stdout(output):
+        with self.assertLogs("bsds.factory", level="DEBUG") as captured:
             message = LogicLaserMessageFactory.createMessageByType(10055, b"")
         self.assertIsNone(message)
-        self.assertIn("AskPlayerJWTokenMessage skipped", output.getvalue())
+        self.assertIn("AskPlayerJWTokenMessage skipped", "\n".join(captured.output))
+
+    def test_created_message_is_logged_at_debug(self):
+        with self.assertLogs("bsds.factory", level="DEBUG") as captured:
+            message = LogicLaserMessageFactory.createMessageByType(10100, b"")
+        self.assertIsNotNone(message)
+        self.assertIn("ClientHelloMessage created", "\n".join(captured.output))
 
     def test_create_passes_payload_to_message(self):
         payload = b"\x00\x00\x00\x01"

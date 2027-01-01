@@ -21,6 +21,9 @@ from Classes.Packets.Server.Home.PlayerProfileMessage import PlayerProfileMessag
 from Classes.Packets.Server.Home.MyAllianceMessage import MyAllianceMessage
 from Classes.Packets.Server.Home.AllianceDataMessage import AllianceDataMessage
 from Classes.Packets.Server.Home.ListBrawlTvChannelsMessage import ListBrawlTvChannelsMessage
+from Classes.ServerLog import get_logger
+
+logger = get_logger("factory")
 
 
 class LogicLaserMessageFactory:
@@ -376,10 +379,10 @@ class LogicLaserMessageFactory:
         messagesList = LogicLaserMessageFactory.messagesList
         if LogicLaserMessageFactory.messageExist(messageType):
             if isinstance(messagesList[messageType], str):
-                print(LogicLaserMessageFactory.getMessageName(messageType), "skipped")
+                logger.debug("%s skipped", LogicLaserMessageFactory.getMessageName(messageType))
             else:
-                print(LogicLaserMessageFactory.getMessageName(messageType), "created")
+                logger.debug("%s created", LogicLaserMessageFactory.getMessageName(messageType))
                 return messagesList[messageType](messagePayload)
         else:
-            print(messageType, "skipped")
+            logger.debug("%s skipped", messageType)
         return None
