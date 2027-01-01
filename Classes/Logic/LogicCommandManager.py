@@ -1,5 +1,8 @@
 from Classes.Commands.Client.LogicPurchaseOfferCommand import LogicPurchaseOfferCommand
 from Classes.Commands.Server.LogicChangeAvatarNameCommand import LogicChangeAvatarNameCommand
+from Classes.ServerLog import get_logger
+
+logger = get_logger("commands")
 
 
 class LogicCommandManager:
@@ -86,11 +89,11 @@ class LogicCommandManager:
     def createCommand(commandType, commandPayload=b''):
         commandList = LogicCommandManager.commandsList
         if LogicCommandManager.commandExist(commandType):
-            print(LogicCommandManager.getCommandsName(commandType), "created")
+            logger.debug("%s created", LogicCommandManager.getCommandsName(commandType))
             if isinstance(commandList[commandType], str):
                 return None
             return commandList[commandType](commandPayload)
-        print(commandType, "skipped")
+        logger.debug("%s skipped", commandType)
         return None
 
     @staticmethod

@@ -49,18 +49,16 @@ class CommandRegistryTests(unittest.TestCase):
         self.assertFalse(LogicCommandManager.commandExist(9999))
 
     def test_create_unknown_command_is_skipped(self):
-        output = io.StringIO()
-        with contextlib.redirect_stdout(output):
+        with self.assertLogs("bsds.commands", level="DEBUG") as captured:
             command = LogicCommandManager.createCommand(9999)
         self.assertIsNone(command)
-        self.assertIn("9999 skipped", output.getvalue())
+        self.assertIn("9999 skipped", "\n".join(captured.output))
 
     def test_create_placeholder_command_returns_none(self):
-        output = io.StringIO()
-        with contextlib.redirect_stdout(output):
+        with self.assertLogs("bsds.commands", level="DEBUG") as captured:
             command = LogicCommandManager.createCommand(202)
         self.assertIsNone(command)
-        self.assertIn("LogicDiamondsAddedCommand created", output.getvalue())
+        self.assertIn("LogicDiamondsAddedCommand created", "\n".join(captured.output))
 
     def test_create_passes_payload(self):
         payload = b"\x01\x02\x03"
