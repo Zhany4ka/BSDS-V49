@@ -392,10 +392,16 @@ class ByteStream(ChecksumEncoder):
         self.length = length
 
     def setOffset(self, offset, bitoffset):
+        if not isinstance(offset, int) or isinstance(offset, bool) or offset < 0:
+            raise ValueError(f"offset must be a non-negative integer, got {offset!r}")
+        if not isinstance(bitoffset, int) or isinstance(bitoffset, bool) or not 0 <= bitoffset <= 7:
+            raise ValueError(f"bit offset must be between 0 and 7, got {bitoffset!r}")
         self.offset = offset
         self.bitoffset = bitoffset
 
     def skip(self, bytes_to_skip):
+        if not isinstance(bytes_to_skip, int) or isinstance(bytes_to_skip, bool) or bytes_to_skip < 0:
+            raise ValueError(f"skip length must be a non-negative integer, got {bytes_to_skip!r}")
         self.bitoffset = 0
         self.offset = self.offset + bytes_to_skip
 

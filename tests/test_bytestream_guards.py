@@ -42,5 +42,49 @@ class DestroyedStreamTests(unittest.TestCase):
         self.assertIn("boolean", str(caught.exception))
 
 
+class CursorValidationTests(unittest.TestCase):
+    def test_negative_skip_is_rejected_without_moving_the_cursor(self):
+        stream = make_stream(b"abc")
+        stream.readByte()
+        before = stream.getOffset()
+        with self.assertRaises(ValueError):
+            stream.skip(-1)
+        self.assertEqual(stream.getOffset(), before)
+
+    def test_non_integer_skip_is_rejected(self):
+        for value in ("2", None, 1.5, True):
+            with self.subTest(value=value):
+                stream = make_stream(b"abc")
+                with self.assertRaises(ValueError):
+                    stream.skip(value)
+                self.assertEqual(stream.getOffset(), 0)
+
+    def test_skip_past_the_end_is_still_allowed_for_writers(self):
+        stream = make_stream(b"ab")
+        stream.skip(4)
+        self.assertEqual(stream.getOffset(), 4)
+
+    def test_set_offset_rejects_negative_offsets(self):
+        stream = make_stream(b"abc")
+        with self.assertRaises(ValueError):
+            stream.setOffset(-1, 0)
+        self.assertEqual(stream.getOffset(), 0)
+
+    def test_set_offset_rejects_bit_offsets_outside_one_byte(self):
+        for bitoffset in (-1, 8, 100):
+            with self.subTest(bitoffset=bitoffset):
+                stream = make_stream(b"abc")
+                with self.assertRaises(ValueError):
+                    stream.setOffset(1, bitoffset)
+                self.assertEqual(stream.getOffset(), 0)
+
+    def test_set_offset_accepts_the_full_valid_range(self):
+        stream = make_stream(b"abc")
+        for bitoffset in range(8):
+            stream.setOffset(2, bitoffset)
+            self.assertEqual(stream.getOffset(), 2)
+            self.assertEqual(stream.getBitOffset(), bitoffset)
+
+
 if __name__ == "__main__":
     unittest.main()
