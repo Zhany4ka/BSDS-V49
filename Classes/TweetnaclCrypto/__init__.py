@@ -135,7 +135,10 @@ class Int(integer):
     if not lt_py3:
         __ceil__  = __unary_typed(integer.__ceil__)
         __floor__ = __unary_typed(integer.__floor__)
-        __int__   = __unary_typed(integer.__int__)
+
+        def __int__(self):
+            # Python 3.14 deprecates __int__ returning an int subclass.
+            return integer.__int__(self)
     __abs__       = __unary_typed(integer.__abs__)
     __pos__       = __unary_typed(integer.__pos__)
     __neg__       = __unary_typed(integer.__neg__)
