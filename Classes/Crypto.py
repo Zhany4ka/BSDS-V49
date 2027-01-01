@@ -1,11 +1,13 @@
 from os import urandom
 from hashlib import blake2b
+from Classes.Errors import CryptoError
 from Classes.TweetnaclCrypto.tweetnacl import (
     crypto_secretbox_xsalsa20poly1305_tweet,
     crypto_secretbox_xsalsa20poly1305_tweet_open,
     crypto_scalarmult_curve25519_tweet_base,
     crypto_box_curve25519xsalsa20poly1305_tweet_beforenm,
     )
+
 
 class Nonce:
     def __init__(self, nonce=None, clientKey=None, serverKey=None):
@@ -43,46 +45,67 @@ class Crypto:
         self.s = bytearray(32)
 
     def decryptClient(self, packet_id, payload):
+        payload = bytes(payload)
         if packet_id == 10100:
             return payload
         elif packet_id == 10101:
-            self.client_public_key = bytes(payload[:32])
-            payload = payload[32:]
-            crypto_scalarmult_curve25519_tweet_base(self.server_public_key, self.server_private_key)
-            self.nonce = Nonce(clientKey=self.client_public_key, serverKey=self.server_public_key)
-            crypto_box_curve25519xsalsa20poly1305_tweet_beforenm(self.s, self.client_public_key, self.server_private_key)
-            payload = bytearray(16) + bytearray(payload) 
-            decrypted = bytearray(len(payload))
-            crypto_secretbox_xsalsa20poly1305_tweet_open(decrypted, payload, len(payload), bytes(self.nonce), self.s)
-            decrypted = decrypted[32:]
-            self.decryptNonce = Nonce(bytes(decrypted[24:48]))
-            return decrypted[48:]
+            return self._decryptLogin(payload)
         elif self.decryptNonce is None:
             return payload
         else:
             self.decryptNonce.increment()
-            payload = bytearray(16) + bytearray(payload)
-            decrypted = bytearray(len(payload))
-            crypto_secretbox_xsalsa20poly1305_tweet_open(decrypted, payload, len(payload), bytes(self.decryptNonce), self.shared_encryption_key)
+            data = bytearray(16) + bytearray(payload)
+            decrypted = bytearray(len(data))
+            result = crypto_secretbox_xsalsa20poly1305_tweet_open(
+                decrypted, data, len(data), bytes(self.decryptNonce), self.shared_encryption_key
+            )
+            if result != 0:
+                raise CryptoError("client packet failed secretbox authentication")
             # secretbox_open leaves a 32-byte zero prefix (16 bytes of
             # payload padding + the 16-byte authenticator); only the bytes
             # after it are the original client message.
-            return decrypted[32:]
+            return bytes(decrypted[32:])
+
+    def _decryptLogin(self, payload):
+        if len(payload) < 32:
+            raise CryptoError(f"login payload is missing the 32-byte client key (got {len(payload)} bytes)")
+        self.client_public_key = bytes(payload[:32])
+        body = payload[32:]
+        crypto_scalarmult_curve25519_tweet_base(self.server_public_key, self.server_private_key)
+        self.nonce = Nonce(clientKey=self.client_public_key, serverKey=self.server_public_key)
+        crypto_box_curve25519xsalsa20poly1305_tweet_beforenm(self.s, self.client_public_key, self.server_private_key)
+        data = bytearray(16) + bytearray(body)
+        decrypted = bytearray(len(data))
+        result = crypto_secretbox_xsalsa20poly1305_tweet_open(
+            decrypted, data, len(data), bytes(self.nonce), self.s
+        )
+        if result != 0:
+            raise CryptoError("login packet failed secretbox authentication")
+        decrypted = decrypted[32:]
+        if len(decrypted) < 48:
+            raise CryptoError(
+                f"login plaintext is too short: expected 24-byte prefix, 24-byte nonce and a payload, "
+                f"got {len(decrypted)} bytes"
+            )
+        self.decryptNonce = Nonce(bytes(decrypted[24:48]))
+        return bytes(decrypted[48:])
 
     def encryptServer(self, packet_id, payload):
+        payload = bytes(payload)
         if packet_id == 20100 or packet_id == 20103:
             return payload
+        if self.client_public_key is None or self.decryptNonce is None:
+            raise CryptoError("cannot encrypt a server packet before the client handshake is complete")
+        if packet_id == 20104:
+            nonce = Nonce(bytes(self.decryptNonce), clientKey=self.client_public_key, serverKey=self.server_public_key)
+            payload = bytes(self.encryptNonce) + self.shared_encryption_key + payload
+            payload = bytearray(32) + bytearray(payload)
+            encrypted = bytearray(len(payload))
+            crypto_secretbox_xsalsa20poly1305_tweet(encrypted, payload, len(payload), bytes(nonce), self.s)
+            return bytes(encrypted[16:])
         else:
-            if packet_id == 20104:
-                nonce = Nonce(bytes(self.decryptNonce), clientKey=self.client_public_key, serverKey=self.server_public_key)
-                payload = bytes(self.encryptNonce) + self.shared_encryption_key + payload
-                payload = bytearray(32) + bytearray(payload)
-                encrypted = bytearray(len(payload))
-                crypto_secretbox_xsalsa20poly1305_tweet(encrypted, payload, len(payload), bytes(nonce), self.s)
-                return encrypted[16:]
-            else:
-                self.encryptNonce.increment()
-                payload = bytearray(32) + bytearray(payload)
-                encrypted = bytearray(len(payload))
-                crypto_secretbox_xsalsa20poly1305_tweet(encrypted, payload, len(payload), bytes(self.encryptNonce), self.shared_encryption_key)
-                return encrypted[16:]
+            self.encryptNonce.increment()
+            payload = bytearray(32) + bytearray(payload)
+            encrypted = bytearray(len(payload))
+            crypto_secretbox_xsalsa20poly1305_tweet(encrypted, payload, len(payload), bytes(self.encryptNonce), self.shared_encryption_key)
+            return bytes(encrypted[16:])
