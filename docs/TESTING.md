@@ -23,7 +23,19 @@ Run one module while working on a component:
 python -m unittest tests.test_bytestream_vint -v
 ```
 
-The same commands are executed in CI on Linux and Windows.
+The same discovery run is available through a cross-platform helper:
+
+```powershell
+python scripts/run_tests.py
+```
+
+There is no hosted CI configuration in this repository; run the suite locally
+before pushing. The commands are platform-neutral and work on Linux, macOS and
+Windows.
+
+The full suite includes handshake tests implemented with the pure-Python
+TweetNaCl code, so it can take about a minute on a slower machine. This is
+expected; running a single test module is much faster.
 
 ## What is covered
 
