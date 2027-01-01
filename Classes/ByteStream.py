@@ -406,15 +406,34 @@ class ByteStream(ChecksumEncoder):
         self.messagePayload = bytes(tempBuf)
         self.offset += 1
 
-    def writeBytes(self, value, length):
+    def writeBytes(self, value, length=None):
+        """Write a 32-bit length prefix followed by raw bytes.
+
+        ``None`` is serialised as the ``-1`` null marker.  ``length`` is
+        optional and, when given, must describe the supplied buffer exactly;
+        otherwise the stream would advertise a size it does not contain.
+        """
+        if value is None:
+            ChecksumEncoder.writeBytes(self, None, 0)
+            self.bitoffset = 0
+            ByteStream.writeIntToByteArray(self, -1)
+            return
+        if not isinstance(value, (bytes, bytearray, memoryview)):
+            raise TypeError(f"writeBytes expects bytes-like data, got {type(value).__name__}")
+        value = bytes(value)
+        if length is None:
+            length = len(value)
+        if not isinstance(length, int) or length < 0 or length > 0x7FFFFFFF:
+            raise ValueError(f"invalid byte array length: {length!r}")
+        if length != len(value):
+            raise ValueError(
+                f"byte array length mismatch: declared {length}, actual {len(value)}"
+            )
         ChecksumEncoder.writeBytes(self, value, length)
         self.bitoffset = 0
-        if value != 0:
-            ByteStream.writeIntToByteArray(self, length)
-            self.messagePayload += value
-            self.offset += length
-        else:
-            ByteStream.writeIntToByteArray(self, -1)
+        ByteStream.writeIntToByteArray(self, length)
+        self.messagePayload += value
+        self.offset += length
 
     def writeInt8(self, value):
         ChecksumEncoder.writeInt(self, value)

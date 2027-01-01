@@ -31,6 +31,52 @@ class ReadBytesWithoutLengthTests(unittest.TestCase):
         self.assertEqual(stream.readBytesWithoutLength(), b"ab")
         self.assertEqual(stream.readInt(), 7)
 
+    def test_writeBytes_defaults_length_to_buffer_size(self):
+        stream = make_stream()
+        stream.writeBytes(b"hello")
+        self.assertEqual(bytes(stream.messagePayload), b"\x00\x00\x00\x05hello")
+        self.assertEqual(stream.getOffset(), 9)
+
+    def test_writeBytes_empty_buffer(self):
+        stream = make_stream()
+        stream.writeBytes(b"", 0)
+        self.assertEqual(bytes(stream.messagePayload), b"\x00\x00\x00\x00")
+        self.assertEqual(stream.getOffset(), 4)
+
+    def test_writeBytes_none_writes_null_marker(self):
+        stream = make_stream()
+        stream.writeBytes(None, 0)
+        self.assertEqual(bytes(stream.messagePayload), b"\xff\xff\xff\xff")
+        self.assertEqual(stream.getOffset(), 4)
+
+    def test_writeBytes_accepts_bytearray_and_memoryview(self):
+        for value in (bytearray(b"abc"), memoryview(b"abc")):
+            with self.subTest(type=type(value).__name__):
+                stream = make_stream()
+                stream.writeBytes(value)
+                self.assertEqual(
+                    make_stream(bytes(stream.messagePayload)).readBytesWithoutLength(),
+                    b"abc",
+                )
+
+    def test_writeBytes_rejects_mismatched_length(self):
+        stream = make_stream()
+        with self.assertRaises(ValueError):
+            stream.writeBytes(b"abc", 5)
+        self.assertEqual(bytes(stream.messagePayload), b"")
+        self.assertEqual(stream.getOffset(), 0)
+        self.assertEqual(stream.getCheckSum(), 0)
+
+    def test_writeBytes_rejects_invalid_length(self):
+        for length in (-1, 0x80000000):
+            with self.subTest(length=length):
+                with self.assertRaises(ValueError):
+                    make_stream().writeBytes(b"abc", length)
+
+    def test_writeBytes_rejects_non_buffer_value(self):
+        with self.assertRaises(TypeError):
+            make_stream().writeBytes("text", 4)
+
     def test_server_hello_message_payload_can_be_decoded(self):
         from Classes.Packets.Server.Authentification.ServerHelloMessage import ServerHelloMessage
 
