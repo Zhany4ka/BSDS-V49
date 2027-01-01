@@ -66,8 +66,13 @@ class Connection(threading.Thread):
                 logger.debug("socket for %s was already closed", self._peer())
 
     def run(self):
-        cryptoInit = Crypto()
         idle_timeout = float(Configuration.settings.get("IdleTimeoutSeconds", self.IDLE_TIMEOUT_SECONDS))
+        try:
+            cryptoInit = Crypto()
+        except Exception:
+            logger.exception("failed to initialise connection crypto for %s", self._peer())
+            self.close()
+            return
         try:
             self.client.settimeout(idle_timeout)
         except (AttributeError, OSError):

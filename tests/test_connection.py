@@ -198,6 +198,15 @@ class ConnectionLifecycleTests(unittest.TestCase):
         receive.assert_not_called()
         self.assertIn("rejected packet 10101", "\n".join(captured.output))
 
+    def test_crypto_initialization_failure_closes_socket(self):
+        sock = RecordingSocket()
+        connection = Connection(sock, ("127.0.0.1", 5000))
+        with mock.patch("Classes.Connection.Crypto", side_effect=RuntimeError("no entropy")), \
+                self.assertLogs("bsds.connection", level="ERROR") as captured:
+            run_connection(connection)
+        self.assertTrue(sock.closed)
+        self.assertIn("failed to initialise connection crypto", "\n".join(captured.output))
+
     def test_unhandled_error_is_logged_and_socket_is_closed(self):
         sock = RecordingSocket(make_frame(10100, b""))
         connection = Connection(sock, ("127.0.0.1", 5000))
