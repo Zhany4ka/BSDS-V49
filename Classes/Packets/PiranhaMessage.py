@@ -13,12 +13,17 @@ class PiranhaMessage(ByteStream):
         if Configuration.settings['PrintEnabled']:
             Utility.parseFields(fields)
 
+    def encode(self, fields):
+        """Encode *fields*; concrete messages override this method."""
+        raise NotImplementedError
+
     def getLength(self):
-        return len(self.messageBuffer)
+        if self.messagePayload is None:
+            return 0
+        return len(self.messagePayload)
 
     def isServerToClient(self):
         messageType = self.getMessageType()
         if 20000 <= messageType < 30000 or messageType == 40000:
             return True
-        elif 10000 <= messageType < 20000 or messageType == 30000:
-            return False
+        return False
