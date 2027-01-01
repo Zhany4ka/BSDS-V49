@@ -46,14 +46,26 @@ class ByteStream(ChecksumEncoder):
             self.messagePayload.extend(bytes(required - len(self.messagePayload)))
         self.length = len(self.messagePayload)
 
-    def writeHexa(self, data, length):
-        self.bitoffset = 0
-        if data:
-            if data.startswith('0x'):
-                data = data[2:]
+    def writeHexa(self, data, length=None):
+        """Append bytes decoded from a hex string.
 
-            self.messagePayload.extend(bytes.fromhex(''.join(data.split()).replace('-', '')))
-            self.offset += length
+        Whitespace and dashes are ignored and an optional ``0x`` prefix is
+        accepted.  When ``length`` is supplied it must match the number of
+        decoded bytes, so ``offset`` can never drift from the buffer size.
+        """
+        self.bitoffset = 0
+        if not data:
+            if length not in (None, 0):
+                raise ValueError(f"hex data is empty but length {length} was requested")
+            return
+        text = data[2:] if data.startswith('0x') else data
+        decoded = bytes.fromhex(''.join(text.split()).replace('-', ''))
+        if length is not None and length != len(decoded):
+            raise ValueError(
+                f"hex length mismatch: declared {length}, decoded {len(decoded)} bytes"
+            )
+        self.messagePayload.extend(decoded)
+        self.offset += len(decoded)
 
     def getBitOffset(self):
         return self.bitoffset
