@@ -68,33 +68,31 @@ class LogicCommandManager:
         542: 'LogicSelectGroupSkinCommand'
     }
 
+    @staticmethod
     def getCommandsName(commandType):
         try:
             command = LogicCommandManager.commandsList[commandType]
         except KeyError:
-            command = str(commandType)
-        if type(command) == str:
+            return str(commandType)
+        if isinstance(command, str):
             return command
-        else:
-            return command.__name__
+        return command.__name__
 
+    @staticmethod
     def commandExist(commandType):
-        return (commandType in LogicCommandManager.commandsList.keys())
+        return commandType in LogicCommandManager.commandsList
 
+    @staticmethod
     def createCommand(commandType, commandPayload=b''):
         commandList = LogicCommandManager.commandsList
         if LogicCommandManager.commandExist(commandType):
             print(LogicCommandManager.getCommandsName(commandType), "created")
-            if type(commandList[commandType]) == str:
-                pass
-            else:
-                return commandList[commandType](commandPayload)
-        else:
-            print(commandType, "skipped")
-            return None
+            if isinstance(commandList[commandType], str):
+                return None
+            return commandList[commandType](commandPayload)
+        print(commandType, "skipped")
+        return None
 
+    @staticmethod
     def isServerToClient(commandType):
-        if 200 <= commandType < 500:
-            return True
-        elif 500 <= commandType:
-            return False
+        return 200 <= commandType < 500
