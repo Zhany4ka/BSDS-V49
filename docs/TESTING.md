@@ -34,7 +34,7 @@ before pushing. The commands are platform-neutral and work on Linux, macOS and
 Windows.
 
 The full suite includes handshake tests implemented with the pure-Python
-TweetNaCl code, so it can take about a minute on a slower machine. This is
+TweetNaCl code, so it can take about two minutes on a slower machine. This is
 expected; running a single test module is much faster.
 
 ## What is covered
@@ -47,7 +47,7 @@ expected; running a single test module is much faster.
 | Protocol metadata | 7-byte message header, message factory registry, command registry, direction checks |
 | Game logic | `Player` default state, client/default data isolation, command payload codecs |
 | Data loaders | CSV helpers and asset loaders against small temporary fixture files |
-| Networking | connection framing, timeout/cleanup paths and accept-loop behaviour using fake sockets |
+| Networking | connection framing, timeout/cleanup paths, accept-loop behaviour with fake sockets, and an encrypted login/keepalive flow over a real socket pair |
 
 ## What is not covered
 
