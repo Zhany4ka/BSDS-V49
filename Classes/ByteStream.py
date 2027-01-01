@@ -67,14 +67,17 @@ class ByteStream(ChecksumEncoder):
 
     @staticmethod
     def getVIntSizeInBytes(value):
+        """Return the canonical encoded size of a signed 32-bit VInt."""
+        if not -0x80000000 <= value <= 0x7FFFFFFF:
+            raise ValueError(f"VInt value out of 32-bit range: {value}")
         if value < 0:
-            if value > -64:
+            if value >= -64:
                 return 1
-            elif value > -8192:
+            elif value >= -8192:
                 return 2
-            elif value > -1048576:
+            elif value >= -1048576:
                 return 3
-            elif value > -134217727:
+            elif value >= -134217728:
                 return 4
             else:
                 return 5
@@ -85,52 +88,61 @@ class ByteStream(ChecksumEncoder):
                 return 2
             elif value < 1048576:
                 return 3
-            elif value < 134217727:
+            elif value < 134217728:
                 return 4
             else:
                 return 5
 
     @staticmethod
     def getVLongSizeInBytes(value):
+        """Return the encoded size of a signed 64-bit VLong.
+
+        Sizes grow by seven payload bits per extra byte, starting with a
+        six-bit first byte.  The helper describes the 64-bit varint layout;
+        ``writeVLong``/``readVLong`` on this stream serialise a pair of VInts
+        instead, as required by the game protocol.
+        """
+        if not -(1 << 63) <= value <= (1 << 63) - 1:
+            raise ValueError(f"VLong value out of 64-bit range: {value}")
         if value < 0:
-            if value > -64:
+            if value >= -(1 << 6):
                 return 1
-            elif value > -8192:
+            elif value >= -(1 << 13):
                 return 2
-            elif value > -1048576:
+            elif value >= -(1 << 20):
                 return 3
-            elif value > -134217727:
+            elif value >= -(1 << 27):
                 return 4
-            elif value > -17179869184:
+            elif value >= -(1 << 34):
                 return 5
-            elif value > -2199023255552:
+            elif value >= -(1 << 41):
                 return 6
-            elif value > -281474976710656:
+            elif value >= -(1 << 48):
                 return 7
-            elif value > -36028797018963968:
+            elif value >= -(1 << 55):
                 return 8
-            elif value > -4611686018427387903:
+            elif value >= -(1 << 62):
                 return 9
             else:
                 return 10
         else:
-            if value < 64:
+            if value < (1 << 6):
                 return 1
-            elif value < 8192:
+            elif value < (1 << 13):
                 return 2
-            elif value < 1048576:
+            elif value < (1 << 20):
                 return 3
-            elif value < 134217727:
+            elif value < (1 << 27):
                 return 4
-            elif value < 17179869184:
+            elif value < (1 << 34):
                 return 5
-            elif value < 2199023255552:
+            elif value < (1 << 41):
                 return 6
-            elif value < 281474976710656:
+            elif value < (1 << 48):
                 return 7
-            elif value < 36028797018963968:
+            elif value < (1 << 55):
                 return 8
-            elif value < 4611686018427387903:
+            elif value < (1 << 62):
                 return 9
             else:
                 return 10
@@ -488,63 +500,33 @@ class ByteStream(ChecksumEncoder):
 
     def writeVInt(self, data):
         self.bitoffset = 0
-        if type(data) == str:
+        if isinstance(data, str):
             data = int(data)
-        final = b''
-        if (data & 2147483648) != 0:
-            if data >= -63:
-                final += (data & 0x3F | 0x40).to_bytes(1, 'big', signed=False)
-                self.offset += 1
-            elif data >= -8191:
-                final += (data & 0x3F | 0xC0).to_bytes(1, 'big', signed=False)
-                final += ((data >> 6) & 0x7F).to_bytes(1, 'big', signed=False)
-                self.offset += 2
-            elif data >= -1048575:
-                final += (data & 0x3F | 0xC0).to_bytes(1, 'big', signed=False)
-                final += ((data >> 6) & 0x7F | 0x80).to_bytes(1, 'big', signed=False)
-                final += ((data >> 13) & 0x7F).to_bytes(1, 'big', signed=False)
-                self.offset += 3
-            elif data >= -134217727:
-                final += (data & 0x3F | 0xC0).to_bytes(1, 'big', signed=False)
-                final += ((data >> 6) & 0x7F | 0x80).to_bytes(1, 'big', signed=False)
-                final += ((data >> 13) & 0x7F | 0x80).to_bytes(1, 'big', signed=False)
-                final += ((data >> 20) & 0x7F).to_bytes(1, 'big', signed=False)
-                self.offset += 4
-            else:
-                final += (data & 0x3F | 0xC0).to_bytes(1, 'big', signed=False)
-                final += ((data >> 6) & 0x7F | 0x80).to_bytes(1, 'big', signed=False)
-                final += ((data >> 13) & 0x7F | 0x80).to_bytes(1, 'big', signed=False)
-                final += ((data >> 20) & 0x7F | 0x80).to_bytes(1, 'big', signed=False)
-                final += ((data >> 27) & 0xF).to_bytes(1, 'big', signed=False)
-                self.offset += 5
+        value = int(data)
+        size = ByteStream.getVIntSizeInBytes(value)
+        if value >= 0:
+            remaining = value
+            first = remaining & 0x3F
+            if size > 1:
+                first |= 0x80
         else:
-            if data <= 63:
-                final += (data & 0x3F).to_bytes(1, 'big', signed=False)
-                self.offset += 1
-            elif data <= 8191:
-                final += (data & 0x3F | 0x80).to_bytes(1, 'big', signed=False)
-                final += ((data >> 6) & 0x7F).to_bytes(1, 'big', signed=False)
-                self.offset += 2
-            elif data <= 1048575:
-                final += (data & 0x3F | 0x80).to_bytes(1, 'big', signed=False)
-                final += ((data >> 6) & 0x7F | 0x80).to_bytes(1, 'big', signed=False)
-                final += ((data >> 13) & 0x7F).to_bytes(1, 'big', signed=False)
-                self.offset += 3
-            elif data <= 134217727:
-                final += (data & 0x3F | 0x80).to_bytes(1, 'big', signed=False)
-                final += ((data >> 6) & 0x7F | 0x80).to_bytes(1, 'big', signed=False)
-                final += ((data >> 13) & 0x7F | 0x80).to_bytes(1, 'big', signed=False)
-                final += ((data >> 20) & 0x7F).to_bytes(1, 'big', signed=False)
-                self.offset += 4
+            if size == 5:
+                remaining = value & 0x7FFFFFFF
             else:
-                final += (data & 0x3F | 0x80).to_bytes(1, 'big', signed=False)
-                final += ((data >> 6) & 0x7F | 0x80).to_bytes(1, 'big', signed=False)
-                final += ((data >> 13) & 0x7F | 0x80).to_bytes(1, 'big', signed=False)
-                final += ((data >> 20) & 0x7F | 0x80).to_bytes(1, 'big', signed=False)
-                final += ((data >> 27) & 0xF).to_bytes(1, 'big', signed=False)
-                self.offset += 5
-
-        self.messagePayload += final
+                remaining = value & ((1 << (6 + 7 * (size - 1))) - 1)
+            first = (value & 0x3F) | 0x40
+            if size > 1:
+                first |= 0x80
+        final = bytearray([first])
+        remaining >>= 6
+        for index in range(1, size):
+            byte = remaining & 0x7F
+            remaining >>= 7
+            if index < size - 1:
+                byte |= 0x80
+            final.append(byte)
+        self.offset += size
+        self.messagePayload += bytes(final)
 
     def writeVLong(self, high, low):
         ChecksumEncoder.writeVLong(self, high, low)
