@@ -8,7 +8,7 @@ class LogicChangeAvatarNameCommand(LogicServerCommand):
     def encode(self, fields):
         self.writeString(fields["Name"])
         self.writeVInt(0)
-        LogicServerCommand.encode(self, fields)
+        LogicServerCommand.addCommand(self, fields)
         return self.messagePayload
 
     def decode(self, calling_instance):

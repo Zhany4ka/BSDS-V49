@@ -21,6 +21,7 @@ class LogicCommand(ByteStream):
             Utility.parseFields(fields)
         return fields
 
+    @staticmethod
     def parseFields(fields):
         if Configuration.settings['PrintEnabled']:
             Utility.parseFields(fields)
