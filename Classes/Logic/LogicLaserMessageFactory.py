@@ -357,27 +357,29 @@ class LogicLaserMessageFactory:
         40000: 'AdUpdateConversionValueMessage'
     }
 
+    @staticmethod
     def getMessageName(messageType):
         try:
             message = LogicLaserMessageFactory.messagesList[messageType]
         except KeyError:
-            message = str(messageType)
-        if type(message) == str:
+            return str(messageType)
+        if isinstance(message, str):
             return message
-        else:
-            return message.__name__
+        return message.__name__
 
+    @staticmethod
     def messageExist(messageType):
-        return (messageType in LogicLaserMessageFactory.messagesList.keys())
+        return messageType in LogicLaserMessageFactory.messagesList
 
+    @staticmethod
     def createMessageByType(messageType, messagePayload):
         messagesList = LogicLaserMessageFactory.messagesList
         if LogicLaserMessageFactory.messageExist(messageType):
-            if type(messagesList[messageType]) == str:
+            if isinstance(messagesList[messageType], str):
                 print(LogicLaserMessageFactory.getMessageName(messageType), "skipped")
             else:
                 print(LogicLaserMessageFactory.getMessageName(messageType), "created")
                 return messagesList[messageType](messagePayload)
         else:
             print(messageType, "skipped")
-            return None
+        return None
