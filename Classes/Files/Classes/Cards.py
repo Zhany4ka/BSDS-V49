@@ -1,99 +1,50 @@
-import csv
+from Classes.Files.CsvTable import iter_rows
 
 
 class Cards:
-    def getStarpowersID():
+    @staticmethod
+    def _findCharacterName(brawlerID, assets_dir):
+        for index, row in iter_rows("characters.csv", assets_dir):
+            if index == brawlerID:
+                return row[0]
+        return None
+
+    @staticmethod
+    def getStarpowersID(assets_dir=None):
         CardSkillsID = []
-        with open('Classes/Files/assets/csv_logic/cards.csv') as csv_file:
-            csv_reader = csv.reader(csv_file, delimiter=',')
-            line_count = 0
-            for row in csv_reader:
-                if line_count == 0 or line_count == 1:
-                    line_count += 1
-                else:
-                    if row[7] == '4' and row[4].lower() != "true":
-                        # print(line_count - 2, row[7], row[3], row[4], row[5])
-                        CardSkillsID.append(line_count - 2)
-                    line_count += 1
+        for index, row in iter_rows("cards.csv", assets_dir):
+            if len(row) > 7 and row[7] == '4' and row[4].lower() != "true":
+                CardSkillsID.append(index)
+        return CardSkillsID
 
-            return CardSkillsID
-
-    def getBrawlerStarpowers(brawlerID):
-        char_file = open('Classes/Files/assets/csv_logic/characters.csv')
-        csv_reader = csv.reader(char_file, delimiter=',')
-        line_count = 0
+    @staticmethod
+    def getBrawlerStarpowers(brawlerID, assets_dir=None):
+        name = Cards._findCharacterName(brawlerID, assets_dir)
+        if name is None:
+            return []
         id = []
+        for index, row in iter_rows("cards.csv", assets_dir):
+            if (len(row) > 7 and row[7].lower() == '4'
+                    and row[3] == name and row[4].lower() != "true"):
+                id.append(index)
+        return id
 
-        for row in csv_reader:
-            if line_count == 0 or line_count == 1:
-                line_count += 1
-            else:
-                line_count += 1
-                if line_count == brawlerID + 3:
-                    name = row[0]
-                    line_count += 1
-
-                    cards_file = open('Classes/Files/assets/csv_logic/cards.csv')
-                    csv_reader = csv.reader(cards_file, delimiter=',')
-                    line_count = 0
-                    for row in csv_reader:
-                        if line_count == 0 or line_count == 1:
-                            line_count += 1
-                        else:
-                            print(row)
-                            if row[7].lower() == '4' and row[3] == name and row[4] != "true":
-                                # print(row[0], line_count - 3)
-                                id.append(line_count - 2)
-                            line_count += 1
-
-                    char_file.close()
-                    cards_file.close()
-                    return id
-
-    def getBrawlerUnlockID(brawlerID):
-        char_file = open('Classes/Files/assets/csv_logic/characters.csv')
-        csv_reader = csv.reader(char_file, delimiter=',')
-        line_count = 0
+    @staticmethod
+    def getBrawlerUnlockID(brawlerID, assets_dir=None):
+        name = Cards._findCharacterName(brawlerID, assets_dir)
+        if name is None:
+            return 0
         id = 0
+        for index, row in iter_rows("cards.csv", assets_dir):
+            if (len(row) > 7 and row[7].lower() == '0'
+                    and row[3] == name and row[4].lower() != "true"):
+                id = index
+        return id
 
-        for row in csv_reader:
-            if line_count == 0 or line_count == 1:
-                line_count += 1
-            else:
-                line_count += 1
-                if line_count == brawlerID + 3:
-                    name = row[0]
-                    line_count += 1
-
-                    cards_file = open('Classes/Files/assets/csv_logic/cards.csv')
-                    csv_reader = csv.reader(cards_file, delimiter=',')
-                    line_count = 0
-                    for row in csv_reader:
-                        if line_count == 0 or line_count == 1:
-                            line_count += 1
-                        else:
-                            if row[7].lower() == '0' and row[3] == name and row[4].lower() != "true":
-                                # print(row[0], line_count - 3)
-                                id = line_count - 2
-                            line_count += 1
-
-                    char_file.close()
-                    cards_file.close()
-                    return id
-
-
-    def getBrawlersUnlockID():
+    @staticmethod
+    def getBrawlersUnlockID(assets_dir=None):
         CardUnlockID = []
-        with open('Classes/Files/assets/csv_logic/cards.csv') as csv_file:
-            csv_reader = csv.reader(csv_file, delimiter=',')
-            line_count = 0
-            for row in csv_reader:
-                if line_count == 0 or line_count == 1:
-                    line_count += 1
-                else:
-                    if row[7] == '0' and row[4].lower() != "true":
-                        # print(line_count - 2, row[7], row[3], row[4], row[5])
-                        CardUnlockID.append(line_count - 2)
-                    line_count += 1
-
-            return CardUnlockID
+        for index, row in iter_rows("cards.csv", assets_dir):
+            if len(row) > 7 and row[7] == '0' and row[4].lower() != "true":
+                CardUnlockID.append(index)
+        return CardUnlockID
