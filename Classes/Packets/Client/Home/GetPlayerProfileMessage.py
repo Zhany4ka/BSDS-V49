@@ -21,7 +21,7 @@ class GetPlayerProfileMessage(PiranhaMessage):
             fields["unk1"] = self.readVInt()
             fields["AnotherID"] = self.readLong()
             fields["unk2"] = self.readVInt()
-            for i in self.readVInt():
+            for _ in range(self.readVInt()):
                 fields["CsvID"] = self.readDataReference()
                 fields["unk3"] = self.readVInt()
                 fields["unk4"] = self.readVInt()
