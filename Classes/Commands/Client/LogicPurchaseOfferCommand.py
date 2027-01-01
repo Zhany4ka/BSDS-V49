@@ -80,9 +80,11 @@ class LogicPurchaseOfferCommand(LogicCommand):
         LogicCommand.parseFields(fields)
         return fields
 
-    def execute(self, calling_instance, fields):
-        if fields["Unk1"] == 0:
-            Messaging.sendMessage(24104, {"Socket": calling_instance.client, "ServerChecksum": 0, "ClientChecksum": 0, "Tick": 0})
+    def execute(self, calling_instance, fields, cryptoInit):
+        if fields.get("Unk1") == 0:
+            fields["Socket"] = calling_instance.client
+            fields.update({"ServerChecksum": 0, "ClientChecksum": 0, "Tick": 0})
+            Messaging.sendMessage(24104, fields, cryptoInit)
 
     def getCommandType(self):
         return 519
