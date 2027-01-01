@@ -77,6 +77,7 @@ class ByteStream(ChecksumEncoder):
         return 100
 
     def getDataPointer(self):
+        self._require(1)
         return self.messagePayload[self.offset]
 
     def getLength(self):

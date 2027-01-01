@@ -56,6 +56,14 @@ class NavigationTests(unittest.TestCase):
         stream.skip(1)
         self.assertEqual(stream.getDataPointer(), 0x0B)
 
+    def test_get_data_pointer_at_end_raises_underflow(self):
+        from Classes.Errors import StreamUnderflowError
+
+        stream = make_stream(b"\x01")
+        stream.readByte()
+        with self.assertRaises(StreamUnderflowError):
+            stream.getDataPointer()
+
     def test_capacity_increment_constant(self):
         self.assertEqual(make_stream().getCapacityIncrement(), 100)
 
