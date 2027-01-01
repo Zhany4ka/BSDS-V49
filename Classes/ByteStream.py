@@ -193,6 +193,18 @@ class ByteStream(ChecksumEncoder):
         self.offset += 4
         return result
 
+    def readBytesWithoutLength(self):
+        """Read a length-prefixed byte array, as emitted by ``writeBytes``.
+
+        Unlike :meth:`readBytes`, the caller does not supply the length: it
+        is read from the stream first.  A stored length of ``-1`` represents
+        a missing array and yields empty bytes.
+        """
+        length = self.readInt()
+        if length == 0xFFFFFFFF:
+            return b''
+        return self.readBytes(length)
+
     def readInt8(self):
         self.bitoffset = 0
         result = (self.messagePayload[self.offset])
