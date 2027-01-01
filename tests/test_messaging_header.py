@@ -114,6 +114,30 @@ class SendMessageTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 Messaging.sendMessage(10055, {"Socket": RecordingSocket()}, PlainCrypto())
 
+    def test_successful_send_returns_true(self):
+        socket = RecordingSocket()
+        with contextlib.redirect_stdout(io.StringIO()):
+            result = Messaging.sendMessage(20100, {"Socket": socket}, PlainCrypto())
+        self.assertIs(result, True)
+        self.assertEqual(len(socket.sent), 1)
+
+    def test_send_failure_is_logged_and_returns_false(self):
+        class BrokenSocket:
+            def send(self, data):
+                raise OSError("peer closed")
+
+        with contextlib.redirect_stdout(io.StringIO()), \
+                self.assertLogs("bsds.messaging", level="ERROR") as captured:
+            result = Messaging.sendMessage(20100, {"Socket": BrokenSocket()}, PlainCrypto())
+        self.assertIs(result, False)
+        self.assertIn("failed to send message type 20100", "\n".join(captured.output))
+
+    def test_missing_socket_is_logged_and_returns_false(self):
+        with contextlib.redirect_stdout(io.StringIO()), \
+                self.assertLogs("bsds.messaging", level="ERROR"):
+            result = Messaging.sendMessage(20100, {}, PlainCrypto())
+        self.assertIs(result, False)
+
 
 if __name__ == "__main__":
     unittest.main()

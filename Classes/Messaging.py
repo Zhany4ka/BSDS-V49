@@ -1,4 +1,6 @@
-import traceback
+from Classes.ServerLog import get_logger
+
+logger = get_logger("messaging")
 
 
 class Messaging:
@@ -52,5 +54,7 @@ class Messaging:
         message.messageBuffer += message.messagePayload
         try:
             fields["Socket"].send(message.messageBuffer)
+            return True
         except Exception:
-            print(traceback.format_exc())
+            logger.exception("failed to send message type %s", messageType)
+            return False
