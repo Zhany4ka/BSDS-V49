@@ -85,9 +85,11 @@ class VIntDecodeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             stream.readVInt()
 
-    def test_truncated_vint_raises_index_error_for_now(self):
+    def test_truncated_vint_raises_stream_underflow(self):
+        from Classes.Errors import StreamUnderflowError
+
         stream = make_stream(b"\x80")
-        with self.assertRaises(IndexError):
+        with self.assertRaises(StreamUnderflowError):
             stream.readVInt()
 
 

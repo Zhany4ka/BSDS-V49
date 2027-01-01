@@ -4,6 +4,7 @@ from Classes.ByteStreamHelper import ByteStreamHelper
 from Classes.ChecksumEncoder import ChecksumEncoder
 from Classes.Logic.LogicStringUtil import LogicStringUtil
 from Classes.Debugger import Debugger
+from Classes.Errors import StreamUnderflowError
 from Classes.Logic.LogicLong import LogicLong
 
 
@@ -168,14 +169,29 @@ class ByteStream(ChecksumEncoder):
     def isCheckSumOnlyMode():
         return False
 
+    def _require(self, count):
+        """Raise a descriptive error if *count* bytes cannot be read."""
+        end = self.offset + count
+        if count < 0 or end > len(self.messagePayload):
+            available = len(self.messagePayload) - self.offset
+            raise StreamUnderflowError(
+                f"cannot read {count} byte(s) at offset {self.offset}: "
+                f"{available} available"
+            )
+
     def readBoolean(self):
         bitoffset = self.bitoffset
         offset = self.offset + (8 - bitoffset >> 3)
+        if offset <= 0 or offset > len(self.messagePayload):
+            raise StreamUnderflowError(
+                f"cannot read a boolean at offset {self.offset}, bit offset {bitoffset}"
+            )
         self.offset = offset
         self.bitoffset = bitoffset + 1 & 7
         return (1 << (bitoffset & 31) & self.messagePayload[offset - 1]) != 0
 
     def readByte(self):
+        self._require(1)
         self.bitoffset = 0
         result = self.messagePayload[self.offset]
         self.offset += 1
@@ -187,6 +203,7 @@ class ByteStream(ChecksumEncoder):
             if length != -1:
                 Debugger.warning("Negative readBytes length encountered.")
         elif length <= max:
+            self._require(length)
             result = self.messagePayload[self.offset:self.offset + length]
             self.offset += length
             return bytes(result)
@@ -195,6 +212,7 @@ class ByteStream(ChecksumEncoder):
         return b''
 
     def readBytesLength(self):
+        self._require(4)
         self.bitoffset = 0
         result = (self.messagePayload[self.offset] << 24)
         result += (self.messagePayload[self.offset + 1] << 16)
@@ -216,12 +234,14 @@ class ByteStream(ChecksumEncoder):
         return self.readBytes(length)
 
     def readInt8(self):
+        self._require(1)
         self.bitoffset = 0
         result = (self.messagePayload[self.offset])
         self.offset += 1
         return result
 
     def readInt16(self):
+        self._require(2)
         self.bitoffset = 0
         result = (self.messagePayload[self.offset] << 8)
         result += (self.messagePayload[self.offset + 1])
@@ -229,6 +249,7 @@ class ByteStream(ChecksumEncoder):
         return result
 
     def readInt24(self):
+        self._require(3)
         self.bitoffset = 0
         result = (self.messagePayload[self.offset] << 16)
         result += (self.messagePayload[self.offset + 1] << 8)
@@ -237,6 +258,7 @@ class ByteStream(ChecksumEncoder):
         return result
 
     def readInt(self):
+        self._require(4)
         self.bitoffset = 0
         result = (self.messagePayload[self.offset] << 24)
         result += (self.messagePayload[self.offset + 1] << 16)
@@ -246,6 +268,7 @@ class ByteStream(ChecksumEncoder):
         return result
 
     def readIntLittleEndian(self):
+        self._require(4)
         self.bitoffset = 0
         result = (self.messagePayload[self.offset])
         result += (self.messagePayload[self.offset + 1] << 8)
@@ -261,6 +284,7 @@ class ByteStream(ChecksumEncoder):
         return [logicLong.high, logicLong.low]
 
     def readLongLong(self):
+        self._require(8)
         self.bitoffset = 0
         high = (self.messagePayload[self.offset] << 24)
         high += (self.messagePayload[self.offset + 1] << 16)
@@ -275,6 +299,7 @@ class ByteStream(ChecksumEncoder):
         return LogicLong.toLong(high, low)
 
     def readShort(self):
+        self._require(2)
         self.bitoffset = 0
         result = (self.messagePayload[self.offset] << 8)
         result += (self.messagePayload[self.offset + 1])
@@ -287,6 +312,7 @@ class ByteStream(ChecksumEncoder):
         return value - 0x100000000 if value & 0x80000000 else value
 
     def readString(self, max=900000):
+        self._require(4)
         self.bitoffset = 0
         length = (self.messagePayload[self.offset] << 24)
         length += (self.messagePayload[self.offset + 1] << 16)
@@ -301,11 +327,13 @@ class ByteStream(ChecksumEncoder):
         elif length > max:
             Debugger.warning(f"Too long String encountered, length {length}, max {max}")
             return ''
+        self._require(length)
         result = bytes(self.messagePayload[self.offset:self.offset + length]).decode('utf-8')
         self.offset += length
         return result
 
     def readStringReference(self, max=900000):
+        self._require(4)
         self.bitoffset = 0
         length = (self.messagePayload[self.offset] << 24)
         length += (self.messagePayload[self.offset + 1] << 16)
@@ -320,6 +348,7 @@ class ByteStream(ChecksumEncoder):
         elif length > max:
             Debugger.warning(f"Too long String encountered, length {length}, max {max}")
             return ''
+        self._require(length)
         result = bytes(self.messagePayload[self.offset:self.offset + length]).decode('utf-8')
         self.offset += length
         return result
@@ -336,6 +365,7 @@ class ByteStream(ChecksumEncoder):
         self.bitoffset = 0
         data = self.messagePayload
         offset = self.offset
+        self._require(1)
         first = data[offset]
         value = first & 0x3F
         negative = (first & 0x40) != 0
@@ -346,6 +376,7 @@ class ByteStream(ChecksumEncoder):
         while current & 0x80:
             if consumed >= 5:
                 raise ValueError("VInt is longer than 5 bytes")
+            self._require(1)
             current = data[self.offset]
             self.offset += 1
             consumed += 1
