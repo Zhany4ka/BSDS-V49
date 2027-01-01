@@ -1,6 +1,8 @@
 from Classes.CPPDefs import CPPDefs
 from Classes.Debugger import Debugger
 
+MASK32 = 0xFFFFFFFF
+
 
 class ChecksumEncoder:
     def __init__(self):
@@ -63,59 +65,70 @@ class ChecksumEncoder:
     def resetCheckSum(self):
         self.checksum = 0
 
+    # Every accumulation below mirrors a C++ ``unsigned int`` field.  Python
+    # integers do not wrap, so the result is truncated to 32 bits after each
+    # step instead of only implicitly inside the rotation helper.
     def writeBoolean(self, value):
         if value: integer = 13
         else: integer = 7
-        self.checksum = integer + CPPDefs.__ROR4__(self.checksum, 31)
+        self.checksum = (integer + CPPDefs.__ROR4__(self.checksum, 31)) & MASK32
 
     def writeByte(self, value):
-        self.checksum = CPPDefs.__ROR4__(self.checksum, 31) + value + 11
+        self.checksum = (CPPDefs.__ROR4__(self.checksum, 31) + value + 11) & MASK32
 
     def writeBytes(self, value, length):
         if value: integer = length + 38
         else: integer = 37
-        self.checksum = CPPDefs.__ROR4__(self.checksum, 31)
+        self.checksum = CPPDefs.__ROR4__(self.checksum, 31) & MASK32
 
     def writeInt8(self, value):
         if value + 0x80 >= 0x100:
             Debugger.error("")
-        self.checksum = CPPDefs.__ROR4__(self.checksum, 31) + value + 11
+        self.checksum = (CPPDefs.__ROR4__(self.checksum, 31) + value + 11) & MASK32
 
     def writeInt16(self, value):
         if value + 0x8000 >= 0x10000:
             Debugger.error("")
-        self.checksum = CPPDefs.__ROR4__(self.checksum, 31) + value + 19
+        self.checksum = (CPPDefs.__ROR4__(self.checksum, 31) + value + 19) & MASK32
 
     def writeInt24(self, value):
         if value + 0x800000 >= 0x1000000:
             Debugger.error("")
-        self.checksum = (value & 0xFFFFFF) + CPPDefs.__ROR4__(self.checksum, 31) + value + 21
+        self.checksum = ((value & 0xFFFFFF) + CPPDefs.__ROR4__(self.checksum, 31) + value + 21) & MASK32
 
     def writeInt(self, value):
-        self.checksum = CPPDefs.__ROR4__(self.checksum, 31) + value + 9
+        self.checksum = (CPPDefs.__ROR4__(self.checksum, 31) + value + 9) & MASK32
 
     @staticmethod
     def writeLong(bytestream, logicLong):
         logicLong.encode(bytestream)
 
     def writeLongLong(self, logicLong):
-        self.checksum = logicLong.getLowerInt() + CPPDefs.__ROR4__(logicLong.getHigherInt() + CPPDefs.__ROR4__(self.checksum, 31) + 67, 31) + 91
+        self.checksum = (
+            logicLong.getLowerInt()
+            + CPPDefs.__ROR4__(logicLong.getHigherInt() + CPPDefs.__ROR4__(self.checksum, 31) + 67, 31)
+            + 91
+        ) & MASK32
 
     def writeShort(self, value):
-        self.checksum = CPPDefs.__ROR4__(self.checksum, 31) + value + 19
+        self.checksum = (CPPDefs.__ROR4__(self.checksum, 31) + value + 19) & MASK32
 
     def writeString(self, value):
         checksum = CPPDefs.__ROR4__(self.checksum, 31)
         if value:
-            self.checksum = checksum + len(value) + 28
+            self.checksum = (checksum + len(value) + 28) & MASK32
         else:
-            self.checksum = checksum + 27
+            self.checksum = (checksum + 27) & MASK32
 
     def writeStringReference(self, value):
-        self.checksum = len(value) + CPPDefs.__ROR4__(self.checksum, 31) + 38
+        self.checksum = (len(value) + CPPDefs.__ROR4__(self.checksum, 31) + 38) & MASK32
 
     def writeVInt(self, value):
-        self.checksum = value + CPPDefs.__ROR4__(self.checksum, 31) + 33
+        self.checksum = (value + CPPDefs.__ROR4__(self.checksum, 31) + 33) & MASK32
 
     def writeVLong(self, high, low):
-        self.checksum = low + CPPDefs.__ROR4__(high + CPPDefs.__ROR4__(self.checksum, 31) + 65, 31) + 88
+        self.checksum = (
+            low
+            + CPPDefs.__ROR4__(high + CPPDefs.__ROR4__(self.checksum, 31) + 65, 31)
+            + 88
+        ) & MASK32
