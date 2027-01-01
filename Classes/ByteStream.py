@@ -271,6 +271,11 @@ class ByteStream(ChecksumEncoder):
         self.offset += 2
         return result
 
+    @staticmethod
+    def _signedLength(value):
+        """Interpret a 32-bit length prefix as a signed integer."""
+        return value - 0x100000000 if value & 0x80000000 else value
+
     def readString(self, max=900000):
         self.bitoffset = 0
         length = (self.messagePayload[self.offset] << 24)
@@ -278,13 +283,14 @@ class ByteStream(ChecksumEncoder):
         length += (self.messagePayload[self.offset + 2] << 8)
         length += (self.messagePayload[self.offset + 3])
         self.offset += 4
+        length = ByteStream._signedLength(length)
         if length <= -1:
             if length != -1:
                 Debugger.warning("Negative String length encountered.")
-            return b''
+            return ''
         elif length > max:
             Debugger.warning(f"Too long String encountered, length {length}, max {max}")
-            return b''
+            return ''
         result = bytes(self.messagePayload[self.offset:self.offset + length]).decode('utf-8')
         self.offset += length
         return result
@@ -296,13 +302,14 @@ class ByteStream(ChecksumEncoder):
         length += (self.messagePayload[self.offset + 2] << 8)
         length += (self.messagePayload[self.offset + 3])
         self.offset += 4
+        length = ByteStream._signedLength(length)
         if length <= -1:
             if length != -1:
                 Debugger.warning("Negative String length encountered.")
-            return b''
+            return ''
         elif length > max:
             Debugger.warning(f"Too long String encountered, length {length}, max {max}")
-            return b''
+            return ''
         result = bytes(self.messagePayload[self.offset:self.offset + length]).decode('utf-8')
         self.offset += length
         return result

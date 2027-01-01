@@ -38,10 +38,10 @@ class StringReferenceTests(unittest.TestCase):
 
     def test_does_not_accept_reference_over_limit(self):
         payload = b"\x00\x00\x00\x05abcde"
-        self.assertEqual(make_stream(payload).readStringReference(4), b"")
+        self.assertEqual(make_stream(payload).readStringReference(4), "")
 
     def test_negative_length_returns_empty(self):
-        self.assertEqual(make_stream(b"\xff\xff\xff\xff").readStringReference(10), b"")
+        self.assertEqual(make_stream(b"\xff\xff\xff\xff").readStringReference(10), "")
 
 
 if __name__ == "__main__":
