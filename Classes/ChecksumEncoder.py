@@ -54,6 +54,7 @@ class ChecksumEncoder:
 
     def resetCheckSum(self):
         self.checksum = 0
+        self.checksum2 = 0
 
     # Every accumulation below mirrors a C++ ``unsigned int`` field.  Python
     # integers do not wrap, so the result is truncated to 32 bits after each
