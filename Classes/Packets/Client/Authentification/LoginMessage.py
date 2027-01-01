@@ -36,7 +36,7 @@ class LoginMessage(PiranhaMessage):
         fields["TencentPlatform"] = self.readVInt()
         fields["DeviceVerifierResponse"] = self.readString()
         fields["AppLicensingSignature"] = self.readString()
-        fields["DeviceVerifierResponse"] = self.readString()
+        fields["DeviceVerifierResponse2"] = self.readString()
         fields["SupercellIdToken"] = self.readCompressedString()
         fields["UpdateMaintenanceMode"] = self.readBoolean()
         fields["YoozooOsdkTicket"] = self.readString()
