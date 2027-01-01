@@ -225,14 +225,7 @@ class ByteStream(ChecksumEncoder):
         return b''
 
     def readBytesLength(self):
-        self._require(4)
-        self.bitoffset = 0
-        result = (self.messagePayload[self.offset] << 24)
-        result += (self.messagePayload[self.offset + 1] << 16)
-        result += (self.messagePayload[self.offset + 2] << 8)
-        result += (self.messagePayload[self.offset + 3])
-        self.offset += 4
-        return result
+        return self.readInt()
 
     def readBytesWithoutLength(self):
         """Read a length-prefixed byte array, as emitted by ``writeBytes``.
@@ -253,42 +246,25 @@ class ByteStream(ChecksumEncoder):
         self.offset += 1
         return result
 
-    def readInt16(self):
-        self._require(2)
+    def _readUnsigned(self, width, byteorder):
+        self._require(width)
         self.bitoffset = 0
-        result = (self.messagePayload[self.offset] << 8)
-        result += (self.messagePayload[self.offset + 1])
-        self.offset += 2
-        return result
+        start = self.offset
+        value = int.from_bytes(self.messagePayload[start:start + width], byteorder)
+        self.offset = start + width
+        return value
+
+    def readInt16(self):
+        return self._readUnsigned(2, "big")
 
     def readInt24(self):
-        self._require(3)
-        self.bitoffset = 0
-        result = (self.messagePayload[self.offset] << 16)
-        result += (self.messagePayload[self.offset + 1] << 8)
-        result += (self.messagePayload[self.offset + 2])
-        self.offset += 3
-        return result
+        return self._readUnsigned(3, "big")
 
     def readInt(self):
-        self._require(4)
-        self.bitoffset = 0
-        result = (self.messagePayload[self.offset] << 24)
-        result += (self.messagePayload[self.offset + 1] << 16)
-        result += (self.messagePayload[self.offset + 2] << 8)
-        result += (self.messagePayload[self.offset + 3])
-        self.offset += 4
-        return result
+        return self._readUnsigned(4, "big")
 
     def readIntLittleEndian(self):
-        self._require(4)
-        self.bitoffset = 0
-        result = (self.messagePayload[self.offset])
-        result += (self.messagePayload[self.offset + 1] << 8)
-        result += (self.messagePayload[self.offset + 2] << 16)
-        result += (self.messagePayload[self.offset + 3] << 24)
-        self.offset += 4
-        return result
+        return self._readUnsigned(4, "little")
 
     def readLong(self, logicLong=None):
         if not logicLong:
@@ -299,25 +275,14 @@ class ByteStream(ChecksumEncoder):
     def readLongLong(self):
         self._require(8)
         self.bitoffset = 0
-        high = (self.messagePayload[self.offset] << 24)
-        high += (self.messagePayload[self.offset + 1] << 16)
-        high += (self.messagePayload[self.offset + 2] << 8)
-        high += (self.messagePayload[self.offset + 3])
-        self.offset += 4
-        low = (self.messagePayload[self.offset] << 24)
-        low += (self.messagePayload[self.offset + 1] << 16)
-        low += (self.messagePayload[self.offset + 2] << 8)
-        low += (self.messagePayload[self.offset + 3])
-        self.offset += 4
+        start = self.offset
+        high = int.from_bytes(self.messagePayload[start:start + 4], "big")
+        low = int.from_bytes(self.messagePayload[start + 4:start + 8], "big")
+        self.offset = start + 8
         return LogicLong.toLong(high, low)
 
     def readShort(self):
-        self._require(2)
-        self.bitoffset = 0
-        result = (self.messagePayload[self.offset] << 8)
-        result += (self.messagePayload[self.offset + 1])
-        self.offset += 2
-        return result
+        return self._readUnsigned(2, "big")
 
     @staticmethod
     def _signedLength(value):
