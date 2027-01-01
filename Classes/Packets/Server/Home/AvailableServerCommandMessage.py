@@ -8,9 +8,13 @@ class AvailableServerCommandMessage(PiranhaMessage):
         self.messageVersion = 0
 
     def encode(self, fields):
-        self.writeVInt(fields["Command"]["ID"])
-        command = LogicCommandManager.createCommand(fields["Command"]["ID"], self.messagePayload)
+        commandID = fields["Command"]["ID"]
+        self.writeVInt(commandID)
+        command = LogicCommandManager.createCommand(commandID, self.messagePayload)
+        if command is None:
+            raise ValueError(f"unsupported server command id: {commandID}")
         self.messagePayload = command.encode(fields)
+        self.offset = len(self.messagePayload)
 
     def decode(self):
         return {}
