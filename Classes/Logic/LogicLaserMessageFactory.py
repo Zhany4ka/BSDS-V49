@@ -20,6 +20,7 @@ from Classes.Packets.Server.Socket.KeepAliveServerMessage import KeepAliveServer
 from Classes.Packets.Server.Home.PlayerProfileMessage import PlayerProfileMessage
 from Classes.Packets.Server.Home.MyAllianceMessage import MyAllianceMessage
 from Classes.Packets.Server.Home.AllianceDataMessage import AllianceDataMessage
+from Classes.Packets.Server.Home.ListBrawlTvChannelsMessage import ListBrawlTvChannelsMessage
 
 
 class LogicLaserMessageFactory:
@@ -328,7 +329,7 @@ class LogicLaserMessageFactory:
         24555: 'FriendOnlineStatusEntryMessage',
         24582: 'TeamInviteStatusMessage',
         24589: 'TeamInvitationMessage',
-        24700: 'BrawlTvChannelListMessage',
+        24700: ListBrawlTvChannelsMessage,
         24701: 'BrawlTvChannelNextUpMessage',
         24715: 'GlobalChatLineMessage',
         24758: 'ApiTokenMessage',

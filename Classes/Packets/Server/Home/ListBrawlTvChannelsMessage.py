@@ -1,17 +1,42 @@
-from Logic.Data.DataManager import Writer
+from Classes.Packets.PiranhaMessage import PiranhaMessage
 
-class ListBrawlTvChannelsMessage(Writer):
 
-    def __init__(self, client, player):
-        super().__init__(client)
-        self.id = 24700
-        self.client = client
-        self.player = player
+class ListBrawlTvChannelsMessage(PiranhaMessage):
+    """Server-to-client list of Brawl TV channels (message type 24700)."""
 
-    def encode(self):
-        self.writeVint(1) # count
-        
-        self.writeVint(1)
-        self.writeString("hacc")
-        self.writeString("hacc2")
+    DEFAULT_CHANNELS = (
+        {"Unk1": 1, "Name": "hacc", "SecondaryName": "hacc2"},
+    )
 
+    def __init__(self, messageData):
+        super().__init__(messageData)
+        self.messageVersion = 0
+
+    def encode(self, fields=None, player=None):
+        channels = (fields or {}).get("Channels", self.DEFAULT_CHANNELS)
+        self.writeVInt(len(channels))
+        for channel in channels:
+            self.writeVInt(channel.get("Unk1", 1))
+            self.writeString(channel["Name"])
+            self.writeString(channel["SecondaryName"])
+
+    def decode(self):
+        fields = {"Channels": []}
+        channel_count = self.readVInt()
+        for _ in range(channel_count):
+            fields["Channels"].append({
+                "Unk1": self.readVInt(),
+                "Name": self.readString(),
+                "SecondaryName": self.readString(),
+            })
+        super().decode(fields)
+        return fields
+
+    def execute(message, calling_instance, fields):
+        pass
+
+    def getMessageType(self):
+        return 24700
+
+    def getMessageVersion(self):
+        return self.messageVersion
