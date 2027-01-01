@@ -18,10 +18,10 @@ class ServerConnection:
         self.setupConnection(address)
 
     def setupConnection(self, address):
-        self.server.bind(address)
-        self.server.listen(self.backlog)
-        logger.info("listening for new connections on %s:%s", address[0], address[1])
         try:
+            self.server.bind(address)
+            self.server.listen(self.backlog)
+            logger.info("listening for new connections on %s:%s", address[0], address[1])
             while not self._stopped:
                 try:
                     client_socket, client_address = self.server.accept()

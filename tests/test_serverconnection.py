@@ -119,15 +119,26 @@ class ServerConnectionTests(unittest.TestCase):
                 ServerConnection(("127.0.0.1", 9339))
         self.assertEqual(fake.options, [])
 
-    def test_bind_error_propagates_without_accepting(self):
+    def test_bind_error_closes_socket_without_accepting(self):
         fake = FakeListenSocket()
         fake.bind = mock.Mock(side_effect=OSError("address in use"))
         with mock.patch("Classes.ServerConnection.socket.socket", return_value=fake), \
                 mock.patch("Classes.ServerConnection.Connection"):
             with self.assertRaises(OSError):
                 ServerConnection(("127.0.0.1", 9339))
-        self.assertFalse(fake.closed)
+        self.assertTrue(fake.closed)
+        self.assertEqual(fake.close_calls, 1)
         self.assertEqual(fake.listen_backlogs, [])
+
+    def test_listen_error_closes_socket(self):
+        fake = FakeListenSocket()
+        fake.listen = mock.Mock(side_effect=OSError("listen failed"))
+        with mock.patch("Classes.ServerConnection.socket.socket", return_value=fake), \
+                mock.patch("Classes.ServerConnection.Connection"):
+            with self.assertRaises(OSError):
+                ServerConnection(("127.0.0.1", 9339))
+        self.assertTrue(fake.closed)
+        self.assertEqual(fake.close_calls, 1)
 
     def test_close_is_idempotent(self):
         fake = FakeListenSocket()
