@@ -284,48 +284,43 @@ class ByteStream(ChecksumEncoder):
         return result
 
     def readVInt(self):
-        offset = self.offset
-        self.bitoffset = 0
-        v4 = offset + 1
-        self.offset = offset + 1
-        result = self.messagePayload[offset] & 0x3F
-        if (self.messagePayload[offset] & 0x40) != 0:
-            if (self.messagePayload[offset] & 0x80) != 0:
-                self.offset = offset + 2
-                v7 = self.messagePayload[v4]
-                v8 = result & 0xFFFFE03F | ((v7 & 0x7F) << 6)
-                if (v7 & 0x80) != 0:
-                    self.offset = offset + 3
-                    v9 = v8 & 0xFFF01FFF | ((self.messagePayload[offset + 2] & 0x7F) << 13)
-                    if (self.messagePayload[offset + 2] & 0x80) != 0:
-                        self.offset = offset + 4
-                        v10 = v9 & 0xF80FFFFF | ((self.messagePayload[offset + 3] & 0x7F) << 20)
-                        if (self.messagePayload[offset + 3] & 0x80) != 0:
-                            self.offset = offset + 5
-                            return v10 & 0x7FFFFFF | (self.messagePayload[offset + 4] << 27) | 0x80000000
-                        else:
-                            return v10 | 0xF8000000
-                    else:
-                        return v9 | 0xFFF00000
-                else:
-                    return v8 | 0xFFFFE000
-            else:
-                return self.messagePayload[offset] | 0xFFFFFFC0
-        elif (self.messagePayload[offset] & 0x80) != 0:
-            self.offset = offset + 2
-            v6 = self.messagePayload[v4]
-            result = result & 0xFFFFE03F | ((v6 & 0x7F) << 6)
-            if (v6 & 0x80) != 0:
-                self.offset = offset + 3
-                result = result & 0xFFF01FFF | ((self.messagePayload[offset + 2] & 0x7F) << 13)
-                if (self.messagePayload[offset + 2] & 0x80) != 0:
-                    self.offset = offset + 4
-                    result = result & 0xF80FFFFF | ((self.messagePayload[offset + 3] & 0x7F) << 20)
-                    if (self.messagePayload[offset + 3] & 0x80) != 0:
-                        self.offset = offset + 5
-                        return result & 0x7FFFFFF | (self.messagePayload[offset + 4] << 27)
+        """Decode a signed 32-bit variable-length integer.
 
-        return result
+        The first byte carries six payload bits and two flags: ``0x40``
+        marks a negative value and ``0x80`` says that another byte follows.
+        Every continuation byte contributes seven more bits.  The value is
+        sign-extended from the number of bytes actually consumed and returned
+        as a signed Python integer.
+        """
+        self.bitoffset = 0
+        data = self.messagePayload
+        offset = self.offset
+        first = data[offset]
+        value = first & 0x3F
+        negative = (first & 0x40) != 0
+        self.offset = offset + 1
+        current = first
+        consumed = 1
+        shift = 6
+        while current & 0x80:
+            if consumed >= 5:
+                raise ValueError("VInt is longer than 5 bytes")
+            current = data[self.offset]
+            self.offset += 1
+            consumed += 1
+            value |= (current & 0x7F) << shift
+            shift += 7
+        if negative:
+            if consumed == 5:
+                # Five-byte values use 31 payload bits; the sign bit is
+                # implicit in the marker rather than in the last group.
+                value |= 0x80000000
+            else:
+                value |= (-1) << shift
+        value &= 0xFFFFFFFF
+        if value & 0x80000000:
+            value -= 0x100000000
+        return value
 
     def readVLong(self):
         result = []
