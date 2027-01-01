@@ -30,11 +30,11 @@ class MixedFieldRoundTripTests(unittest.TestCase):
             elif kind == "byte":
                 operations.append((kind, rng.randrange(0, 256)))
             elif kind == "int8":
-                operations.append((kind, rng.randrange(0, 256)))
+                operations.append((kind, rng.randrange(-0x80, 0x80)))
             elif kind == "int16":
-                operations.append((kind, rng.randrange(0, 65536)))
+                operations.append((kind, rng.randrange(-0x8000, 0x8000)))
             elif kind == "int24":
-                operations.append((kind, rng.randrange(0, 1 << 24)))
+                operations.append((kind, rng.randrange(-0x800000, 0x800000)))
             elif kind == "bool":
                 operations.append((kind, bool(rng.getrandbits(1))))
             elif kind == "string":
@@ -111,11 +111,11 @@ class MixedFieldRoundTripTests(unittest.TestCase):
                 elif kind == "byte":
                     self.assertEqual(stream.readByte(), value)
                 elif kind == "int8":
-                    self.assertEqual(stream.readInt8(), value)
+                    self.assertEqual(stream.readInt8(), value & 0xFF)
                 elif kind == "int16":
-                    self.assertEqual(stream.readInt16(), value)
+                    self.assertEqual(stream.readInt16(), value & 0xFFFF)
                 elif kind == "int24":
-                    self.assertEqual(stream.readInt24(), value)
+                    self.assertEqual(stream.readInt24(), value & 0xFFFFFF)
                 elif kind == "bool":
                     self.assertIs(stream.readBoolean(), value)
                 elif kind == "string":
