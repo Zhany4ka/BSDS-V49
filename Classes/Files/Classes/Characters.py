@@ -1,19 +1,12 @@
-import csv
+from Classes.Files.CsvTable import iter_rows
 
 
 class Characters:
-
-    def getBrawlersID():
+    @staticmethod
+    def getBrawlersID(assets_dir=None):
         BrawlersID = []
-        with open('Classes/Files/assets/csv_logic/characters.csv') as csv_file:
-            csv_reader = csv.reader(csv_file, delimiter=',')
-            line_count = 0
-            for row in csv_reader:
-                if line_count == 0 or line_count == 1:
-                    line_count += 1
-                else:
-                    if row[24] == 'Hero' and row[2].lower() != 'true' and row[0] != "MechaDudeBig":
-                        BrawlersID.append(line_count - 2)
-                    line_count += 1
-
-            return BrawlersID
+        for index, row in iter_rows("characters.csv", assets_dir):
+            if (len(row) > 24 and row[24] == 'Hero'
+                    and row[2].lower() != 'true' and row[0] != "MechaDudeBig"):
+                BrawlersID.append(index)
+        return BrawlersID
