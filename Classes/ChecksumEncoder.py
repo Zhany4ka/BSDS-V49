@@ -27,17 +27,7 @@ class ChecksumEncoder:
     def equals(self, checksum_instance):
         if not checksum_instance:
             return False
-
-        if not checksum_instance.checksumEnabled:
-            checksum = checksum_instance.checksum
-        else:
-            checksum2 = checksum_instance.checksum2
-
-        if not self.checksumEnabled:
-            checksum = self.checksum
-        else:
-            checksum2 = self.checksum2
-        return checksum == checksum2
+        return self.getCheckSum() == checksum_instance.getCheckSum()
 
     def getCheckSum(self):
         if not self.checksumEnabled:
