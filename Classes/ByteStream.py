@@ -324,7 +324,8 @@ class ByteStream(ChecksumEncoder):
         """Interpret a 32-bit length prefix as a signed integer."""
         return value - 0x100000000 if value & 0x80000000 else value
 
-    def readString(self, max=900000):
+    def _readStringPayload(self, max):
+        """Read a 4-byte length prefix and the UTF-8 bytes that follow."""
         self._require(4)
         self.bitoffset = 0
         length = (self.messagePayload[self.offset] << 24)
@@ -345,26 +346,11 @@ class ByteStream(ChecksumEncoder):
         self.offset += length
         return result
 
+    def readString(self, max=900000):
+        return self._readStringPayload(max)
+
     def readStringReference(self, max=900000):
-        self._require(4)
-        self.bitoffset = 0
-        length = (self.messagePayload[self.offset] << 24)
-        length += (self.messagePayload[self.offset + 1] << 16)
-        length += (self.messagePayload[self.offset + 2] << 8)
-        length += (self.messagePayload[self.offset + 3])
-        self.offset += 4
-        length = ByteStream._signedLength(length)
-        if length <= -1:
-            if length != -1:
-                Debugger.warning("Negative String length encountered.")
-            return ''
-        elif length > max:
-            Debugger.warning(f"Too long String encountered, length {length}, max {max}")
-            return ''
-        self._require(length)
-        result = bytes(self.messagePayload[self.offset:self.offset + length]).decode('utf-8')
-        self.offset += length
-        return result
+        return self._readStringPayload(max)
 
     def readVInt(self):
         """Decode a signed 32-bit variable-length integer.
