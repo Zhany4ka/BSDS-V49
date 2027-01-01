@@ -45,14 +45,14 @@ class Messaging:
         message = LogicLaserMessageFactory.createMessageByType(messageType, b'')
         if message is None:
             raise ValueError(f"cannot send unimplemented message type {messageType}")
-        if player is not None:
-            message.encode(fields, player)
-        else:
-            message.encode(fields)
-        message.messagePayload = cryptoInit.encryptServer(message.getMessageType(), message.messagePayload)
-        Messaging.writeHeader(message, len(message.messagePayload))
-        message.messageBuffer += message.messagePayload
         try:
+            if player is not None:
+                message.encode(fields, player)
+            else:
+                message.encode(fields)
+            message.messagePayload = cryptoInit.encryptServer(message.getMessageType(), message.messagePayload)
+            Messaging.writeHeader(message, len(message.messagePayload))
+            message.messageBuffer += message.messagePayload
             fields["Socket"].send(message.messageBuffer)
             return True
         except Exception:

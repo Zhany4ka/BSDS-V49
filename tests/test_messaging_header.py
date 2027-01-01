@@ -138,6 +138,29 @@ class SendMessageTests(unittest.TestCase):
             result = Messaging.sendMessage(20100, {}, PlainCrypto())
         self.assertIs(result, False)
 
+    def test_encryption_failure_is_logged_and_returns_false(self):
+        class FailingCrypto:
+            def encryptServer(self, messageType, payload):
+                raise ValueError("handshake is not complete")
+
+        socket = RecordingSocket()
+        with contextlib.redirect_stdout(io.StringIO()), \
+                self.assertLogs("bsds.messaging", level="ERROR") as captured:
+            result = Messaging.sendMessage(20100, {"Socket": socket}, FailingCrypto())
+        self.assertIs(result, False)
+        self.assertEqual(socket.sent, [])
+        self.assertIn("failed to send message type 20100", "\n".join(captured.output))
+        self.assertIn("handshake is not complete", "\n".join(captured.output))
+
+    def test_encoding_failure_is_logged_and_returns_false(self):
+        socket = RecordingSocket()
+        with contextlib.redirect_stdout(io.StringIO()), \
+                self.assertLogs("bsds.messaging", level="ERROR") as captured:
+            result = Messaging.sendMessage(24113, {"Socket": socket}, PlainCrypto(), player=object())
+        self.assertIs(result, False)
+        self.assertEqual(socket.sent, [])
+        self.assertIn("failed to send message type 24113", "\n".join(captured.output))
+
 
 if __name__ == "__main__":
     unittest.main()
