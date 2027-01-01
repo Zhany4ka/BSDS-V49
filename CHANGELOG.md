@@ -51,10 +51,11 @@ BSDS-V49 fork. It is grouped by area rather than by individual commit.
   level.
 - `ServerConnection` calls `listen()` once, logs lifecycle events, logs with
   the `bsds.server` logger and closes the listening socket when the accept loop
-  ends.
+  ends or when `bind()`/`listen()` itself fails.
 - `Connection` reassembles fragmented headers/payloads, treats EOF as a
   disconnect, enforces the configured socket timeout, logs errors and always
-  removes the player and closes the socket in one cleanup path.
+  removes the player and closes the socket in one cleanup path, including when
+  crypto initialization fails.
 - `ClientsManager` is protected by an `RLock`; `GetAll()` returns a snapshot.
 - `MessageManager`, `Messaging`, the message factory and command manager use
   the stdlib logging facade instead of printing tracebacks or lifecycle noise.
@@ -88,7 +89,9 @@ BSDS-V49 fork. It is grouped by area rather than by individual commit.
 - Added a stdlib `unittest` suite covering streams, checksums, crypto
   handshake/session (with a simulated client), registries, messages, player
   state, CSV loaders, networking (fake sockets and a real socketpair),
-  configuration, CLI, logging and encrypted connection flow.
+  configuration, CLI, logging and the full encrypted connection flow. The
+  compile check covers every Python source in the repository, not only
+  `Classes/`.
 - Added `scripts/run_tests.py`, architecture/protocol/configuration/testing/
   troubleshooting/security/development docs, and refreshed the README.
 - Replaced a hardcoded LAN address in the README with instructions; hygiene
