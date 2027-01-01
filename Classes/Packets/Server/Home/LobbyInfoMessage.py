@@ -18,7 +18,7 @@ class LobbyInfoMessage(PiranhaMessage):
         fields["Text"] = self.readString()
         fields["Unk1"] = self.readVInt()
         super().decode(fields)
-        return {}
+        return fields
 
     def execute(message, calling_instance, fields):
         pass
