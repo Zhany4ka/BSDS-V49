@@ -17,6 +17,9 @@ class SinglePlayerMatchRequestMessage(PiranhaMessage):
 
     def execute(message, calling_instance, fields, cryptoInit):
         fields["Socket"] = calling_instance.client
+        fields.setdefault("Rank", 0)
+        fields.setdefault("HeroesCount", 0)
+        fields.setdefault("Heroes", [])
         Messaging.sendMessage(23456, fields, cryptoInit, calling_instance.player)
 
     def getMessageType(self):
